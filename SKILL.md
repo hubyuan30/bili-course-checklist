@@ -1,6 +1,6 @@
 ---
 name: bili-course-checklist
-description: 把 B 站课程（BV 号或视频链接）整理成学习待办清单，可输出黑白打印版 PDF，也可输出可交互的单文件 HTML（点选打勾、自动记录完成日期、自绘日历改日期、总进度与章进度条、打勾随机弹英文夸赞）。当用户给出 B 站课程链接并要求生成待办表、学习计划、进度清单，或要求修改已有清单的列与格式时使用。
+description: 把 B 站课程（BV 号或视频链接）整理成学习待办清单，可输出黑白打印版 PDF，也可输出可交互的单文件 HTML（点选打勾、自动记录完成日期、自绘日历改日期、总进度与章进度条及百分比、打勾随机弹英文夸赞、防误删备份与导出/导入）。当用户给出 B 站课程链接并要求生成待办表、学习计划、进度清单，或要求修改已有清单的列与格式时使用。
 ---
 
 # B 站网课待办清单（PDF / HTML）
@@ -23,7 +23,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 | 文件 | 形态 | 说明 |
 |---|---|---|
 | `科目-老师-网课清单.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
-| `科目-老师-网课清单.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条，打勾居中弹英文夸赞，数据存本地浏览器 |
+| `科目-老师-网课清单.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件 |
 
 两者共用同一份课程数据（`checklist_data.py` 里的 `CONFIG` 与 `CHAPTERS`），改一处即可同时更新。
 
@@ -54,11 +54,12 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 
 - 正文黑白，只用一个深墨绿 `#2a6249` 做强调：进度数字、进度条、勾选框对勾、完成日期文字、有进度的章计数与章进度条
 - 打印时强调色自动转黑，保持纸面纯黑白
-- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条、`打印 / 存为 PDF`、`清空记录`；打印时整条隐藏
-- 每个章标题行：章名 + `共 N 讲 · X 小时 Y 分` + 章进度条（flex 撑满中间）+ 右侧 `已勾 / 总数`
+- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条 + 百分比、`打印 / 存为 PDF`、`清空记录`、`导出备份`、`导入备份`（有备份时显示「恢复上次记录」）；打印时整条隐藏
+- 每个章标题行：章名 + `共 N 讲 · X 小时 Y 分` + 章进度条（flex 撑满中间）+ 右侧 `已勾 / 总数` + 章百分比
 - 完成日期列末尾是内嵌 SVG 日历图标，点开**自己画的日历弹层**（切月、今天、清除日期、点空白/Esc 关闭），不使用 `<input type="date">`
 - 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
 - 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
+- 防误删：点「清空记录」确认后，旧进度先存入 `checklist:<BV号>:backup`，工具条出现「恢复上次记录」按钮，点一下还原；「导出备份」下载 `科目-老师-进度备份-YYYY-MM-DD.json`，「导入备份」选择该文件即可恢复（换浏览器/电脑也能用）
 
 ## 执行流程
 
@@ -417,7 +418,7 @@ h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:700;letter-spacing
 .stat b{font-weight:700;color:var(--accent)}
 .track{flex:1 1 160px;height:6px;background:#e3e3e3;position:relative;min-width:120px}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .18s ease}
-.acts{display:flex;gap:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 button{
   font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--ink);
   background:var(--ink);color:#fff;cursor:pointer;border-radius:2px;
@@ -452,6 +453,8 @@ tr.ch td{
 .ch-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .18s ease}
 .ch-prog{flex:0 0 auto;font-weight:400;font-size:11.5px;color:#8a8a8a;letter-spacing:.3px;min-width:38px;text-align:right}
 .ch-prog.has{color:var(--accent)}
+.ch-pct{flex:0 0 auto;font-weight:700;font-size:11.5px;color:var(--accent);letter-spacing:.2px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.pct{font-size:12.5px;font-weight:700;color:var(--accent);min-width:36px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 
@@ -587,6 +590,7 @@ JS = """
   var fillEl = document.getElementById('fill');
   var chEls = {};
   var chFillEls = {};
+  var chPctEls = {};
 
   function fmtSum(sec){
     var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
@@ -629,11 +633,13 @@ JS = """
     statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + totalN + ' 讲 · ' +
       '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(totalSec);
     fillEl.style.width = (totalN ? (doneN / totalN * 100) : 0).toFixed(1) + '%';
+    document.getElementById('pct').textContent = (totalN ? Math.round(doneN / totalN * 100) : 0) + '%';
     Object.keys(chEls).forEach(function(k){
       var p = perCh[k] || {n:0, d:0};
       chEls[k].textContent = p.d + ' / ' + p.n;
       chEls[k].classList.toggle('has', p.d > 0);
       if (chFillEls[k]) chFillEls[k].style.width = (p.n ? (p.d / p.n * 100) : 0).toFixed(1) + '%';
+      if (chPctEls[k]) chPctEls[k].textContent = (p.n ? Math.round(p.d / p.n * 100) : 0) + '%';
     });
   }
 
@@ -819,6 +825,10 @@ JS = """
   });
   window.addEventListener('resize', closeCal);
 
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chpct]'), function(el){
+    chPctEls[el.dataset.chpct] = el;
+  });
+
   Array.prototype.forEach.call(document.querySelectorAll('[data-chprog]'), function(el){
     var td = el.parentNode;
     var nameEl = td.querySelector('.ch-name');
@@ -836,20 +846,90 @@ JS = """
       rowEl.appendChild(metaEl);
       rowEl.appendChild(barEl);
       rowEl.appendChild(el);
+      var pctEl = td.querySelector('.ch-pct');
+      if (pctEl) rowEl.appendChild(pctEl);
       chFillEls[el.dataset.chprog] = fillElCh;
     }
     chEls[el.dataset.chprog] = el;
   });
 
+  /* ---------- 防误删：重置前自动备份 + 恢复 / 导出 / 导入 ---------- */
+  var BACKUP_KEY = KEY + ':backup';
+  var exportBtn = document.getElementById('exportBtn');
+  var importBtn = document.getElementById('importBtn');
+  var importFile = document.getElementById('importFile');
+  var restoreBtn = document.getElementById('restoreBtn');
+
+  function countDone(s){
+    if (!s || typeof s !== 'object') return 0;
+    var n = 0;
+    Object.keys(s).forEach(function(k){ if (s[k] && s[k].done) n++; });
+    return n;
+  }
+  function syncRestoreBtn(){
+    var has = false;
+    try { has = countDone(JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null')) > 0; } catch(e){}
+    restoreBtn.style.display = has ? '' : 'none';
+  }
+  restoreBtn.addEventListener('click', function(){
+    var bak = null;
+    try { bak = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); } catch(e){}
+    if (!countDone(bak)){ syncRestoreBtn(); return; }
+    if (!confirm('用上次重置前的记录覆盖当前进度？（备份中有 ' + countDone(bak) + ' 讲已完成）')) return;
+    state = bak;
+    save(state);
+    try { localStorage.removeItem(BACKUP_KEY); } catch(e){}
+    apply();
+    syncRestoreBtn();
+  });
+
+  exportBtn.addEventListener('click', function(){
+    var payload = { key: KEY, savedAt: new Date().toISOString(), state: state };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '模电-姬清影-进度备份-' + nowStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);
+  });
+
+  importBtn.addEventListener('click', function(){ importFile.value = ''; importFile.click(); });
+  importFile.addEventListener('change', function(){
+    var f = importFile.files && importFile.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var data = null;
+      try { data = JSON.parse(String(reader.result)); } catch(e){}
+      var s = data && typeof data === 'object' && data.state ? data.state : data;
+      if (!s || typeof s !== 'object' || Array.isArray(s)){
+        alert('备份文件格式不对，无法导入。');
+        return;
+      }
+      var n = countDone(s);
+      if (!confirm('导入备份将覆盖当前进度（备份中有 ' + n + ' 讲已完成），确定？')) return;
+      state = s;
+      save(state);
+      apply();
+    };
+    reader.readAsText(f);
+  });
+  syncRestoreBtn();
+
   document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
   document.getElementById('resetBtn').addEventListener('click', function(){
     if (!confirm('清空所有打勾记录和完成时间？')) return;
+    if (countDone(state) > 0){
+      try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch(e){}
+    }
     state = {};
     save(state);
     rows.forEach(function(r){
       r.querySelector('input[type=checkbox]').checked = false;
     });
     apply();
+    syncRestoreBtn();
   });
 
   apply();
@@ -868,8 +948,9 @@ def build_rows():
             '<span class="ch-name">%s</span>'
             '<span class="ch-meta">共 %d 讲 · %s</span>'
             '<span class="ch-prog" data-chprog="%d">0 / %d</span>'
+            '<span class="ch-pct" data-chpct="%d">0%%</span>'
             '</td></tr>' % (html_lib.escape(ch_title), len(items),
-                            fmt_sum(ch_sec), ch_index, len(items)))
+                            fmt_sum(ch_sec), ch_index, len(items), ch_index))
         cum = 0
         for name, sec in items:
             cum += sec
@@ -914,9 +995,14 @@ html_doc = """<!DOCTYPE html>
   <div class="bar-wrap no-print">
     <span class="stat" id="stat">已学 <b>0</b> / {total_n} 讲 · <b>0 分钟</b> / {total_time}</span>
     <span class="track"><span class="fill" id="fill"></span></span>
+    <span class="pct" id="pct">0%</span>
     <span class="acts">
       <button id="printBtn">打印 / 存为 PDF</button>
       <button id="resetBtn" class="ghost">清空记录</button>
+      <button id="exportBtn" class="ghost" title="把当前进度保存为备份文件">导出备份</button>
+      <button id="importBtn" class="ghost" title="从备份文件恢复进度">导入备份</button>
+      <button id="restoreBtn" class="ghost" style="display:none" title="恢复上次重置前的记录">恢复上次记录</button>
+      <input id="importFile" type="file" accept=".json,application/json" style="display:none">
     </span>
   </div>
 
@@ -953,8 +1039,9 @@ var CONFIG_ID = {cid};
            note=html_lib.escape(CONFIG["note"]),
            cid="'%s'" % CONFIG["id"], js=JS)
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "html",
                    CONFIG["stem"] + ".html")
+os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf-8") as f:
     f.write(html_doc)
 
@@ -981,13 +1068,15 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 10. `localStorage` 的 key 用 `checklist:<BV号>`，不同课程互不覆盖；日期只存 `YYYY-MM-DD`，旧数据带 `HH:MM` 时显示端 `slice(0,10)` 兼容，不清空旧记录
 11. 章标题行进度条用内层 `div.ch-row`（flex）包住章名/时长/进度条/计数；直接给 `<td>` 设 flex 会破坏表格布局
 12. 庆祝弹字用 `position:fixed;inset:0` 居中 + `pointer-events:none`，不影响继续点击；「不与上次重复」用 `随机 0..n-2，若 ≥ 上次下标则 +1` 实现等概率排除
+13. 清空记录前先把当前 state 写入 `KEY + ':backup'`（仅当有已完成项时），再清空；恢复按钮按备份是否存在决定显隐；导出/导入用 JSON 文件（`{key, savedAt, state}`），导入兼容裸 state 对象
 
 ## 自检清单
 
 - [ ] 秒数总和与接口 `data.duration` 一致（或差额正好等于被略去分P）
 - [ ] 章节数、讲数、每章总时长三者自洽
 - [ ] PDF 页数合理，每页最后一行不是章标题
-- [ ] HTML 勾选 → 总进度与章进度条联动、日期写入、居中弹字且相邻两次不同；取消 → 日期清空；日历图标可选日期
+- [ ] HTML 勾选 → 总进度与章进度条及百分比联动、日期写入、居中弹字且相邻两次不同；取消 → 日期清空；日历图标可选日期
+- [ ] HTML 清空记录 → 自动备份并出现「恢复上次记录」，点恢复能还原；导出备份能下载 JSON，导入备份能恢复进度
 - [ ] 打印预览：无工具条、表头重复、无空白占位符
 - [ ] 文件里没有本机路径、真实姓名、邮箱等隐私信息
 
