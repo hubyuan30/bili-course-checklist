@@ -1,6 +1,6 @@
 ---
 name: bili-course-checklist
-description: 把 B 站课程（BV 号或视频链接）整理成学习待办清单，可输出黑白打印版 PDF，也可输出可交互的单文件 HTML（点选打勾、自动记录完成时间、自动算进度）。当用户给出 B 站课程链接并要求生成待办表、学习计划、进度清单，或要求修改已有清单的列与格式时使用。
+description: 把 B 站课程（BV 号或视频链接）整理成学习待办清单，可输出黑白打印版 PDF，也可输出可交互的单文件 HTML（点选打勾、自动记录完成日期、自绘日历改日期、总进度与章进度条、打勾随机弹英文夸赞）。当用户给出 B 站课程链接并要求生成待办表、学习计划、进度清单，或要求修改已有清单的列与格式时使用。
 ---
 
 # B 站网课待办清单（PDF / HTML）
@@ -23,7 +23,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 | 文件 | 形态 | 说明 |
 |---|---|---|
 | `科目-老师-网课清单.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
-| `科目-老师-网课清单.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入完成时间，自动统计总进度和每章进度，数据存本地浏览器 |
+| `科目-老师-网课清单.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条，打勾居中弹英文夸赞，数据存本地浏览器 |
 
 两者共用同一份课程数据（`checklist_data.py` 里的 `CONFIG` 与 `CHAPTERS`），改一处即可同时更新。
 
@@ -33,14 +33,14 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 
 | 编号 | 课程内容 | 时长 | 本章累计（到本节上完） | 完成 | 完成时间 |
 |---|---|---|---|---|---|
-| 3 | 本征半导体、杂质半导体 | 38:26 | 38 min |  |  |
+| 3 | 本征半导体、杂质半导体 | 38 min | 38 min |  |  |
 
 - **编号**：全课连续 1…N
 - **课程内容**：原视频分P标题（可去【】序号、可修错别字，需在回复中说明）
-- **时长**：`mm:ss`，超过 60 分钟按分钟累计（如 `84:52`）
-- **本章累计**：本章第一节到本节上完的累计时长，**英文单位、只到分钟**：`38 min`、`1 h 34 min`，不显示秒
+- **时长**：**只到分钟、英文单位**（向下取整，与本章累计同口径）：`38 min`、`1 h 24 min`，不显示秒
+- **本章累计**：本章第一节到本节上完的累计时长，英文单位、只到分钟：`38 min`、`1 h 34 min`
 - **完成**：PDF 留空白格子手写打勾；HTML 是可点的方框
-- **完成时间**：PDF 留空手写；HTML 勾选时自动写入 `YYYY-MM-DD HH:MM`，取消勾选即清空
+- **完成时间**：PDF 留空手写；HTML 只记日期 `YYYY-MM-DD`，勾选时自动写入当天，取消勾选即清空；每行右侧有自绘日历图标，可点开自绘日历改日期
 
 样式（PDF）：
 
@@ -52,9 +52,13 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 
 样式（HTML）：
 
-- 正文黑白，只用一个深墨绿 `#2a6249` 做强调：进度数字、进度条、勾选框对勾、完成时间文字、有进度的章计数
+- 正文黑白，只用一个深墨绿 `#2a6249` 做强调：进度数字、进度条、勾选框对勾、完成日期文字、有进度的章计数与章进度条
 - 打印时强调色自动转黑，保持纸面纯黑白
 - 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条、`打印 / 存为 PDF`、`清空记录`；打印时整条隐藏
+- 每个章标题行：章名 + `共 N 讲 · X 小时 Y 分` + 章进度条（flex 撑满中间）+ 右侧 `已勾 / 总数`
+- 完成日期列末尾是内嵌 SVG 日历图标，点开**自己画的日历弹层**（切月、今天、清除日期、点空白/Esc 关闭），不使用 `<input type="date">`
+- 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
+- 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
 
 ## 执行流程
 
@@ -104,7 +108,7 @@ B 站课程基本没有官方章节，按分P标题归纳到教材/知识结构�
 - PDF 页数是否合理（约 25 行/页）；每页条目数相加 = N
 - **每页最后一行不是章标题**（用 PyMuPDF 取每页文本最后一行判断）
 - 累计列最后一节 = 该章总时长（分钟口径一致）
-- HTML 用 Playwright 打开：勾 3 讲看进度是否联动、取消 1 讲看时间是否清空、`page.pdf()` 看打印页数与表头重复
+- HTML 用 Playwright 打开：勾 3 讲看总进度与章进度条是否联动、弹字是否出现且相邻两次不同、取消 1 讲看日期是否清空、点日历图标选日期是否写入、`page.pdf()` 看打印页数与表头重复
 - 目视抽查首页、跨页页、末页
 
 ## 数据规则
@@ -335,202 +339,627 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 
 ```python
 # -*- coding: utf-8 -*-
-"""课程数据 -> 单文件 HTML 待办清单（可勾选、自动记完成时间、可打印）"""
+"""把课程数据渲染成单文件 HTML 待办清单（可点选、自动保存、可直接打印）
+
+用法：同目录放 checklist_data.py（提供 CONFIG 与 CHAPTERS），然后
+    python make_todo_html.py
+"""
 import os
-import html as h
+import html as html_lib
 
 from checklist_data import CONFIG, CHAPTERS
 
 TOTAL_N = sum(len(items) for _, items in CHAPTERS)
 TOTAL_SEC = sum(sec for _, items in CHAPTERS for _, sec in items)
 
+CAL_SVG = (
+    '<button type="button" class="cal-btn" aria-label="选择完成日期" title="选择日期">'
+    '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
+    '<rect x="1.6" y="2.8" width="12.8" height="11.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/>'
+    '<path d="M1.6 6.1h12.8" stroke="currentColor" stroke-width="1.2"/>'
+    '<path d="M5 1.4v2.6M11 1.4v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>'
+    '<rect x="4.2" y="8" width="1.9" height="1.9" fill="currentColor"/>'
+    '<rect x="7.05" y="8" width="1.9" height="1.9" fill="currentColor"/>'
+    '<rect x="9.9" y="8" width="1.9" height="1.9" fill="currentColor"/>'
+    '<rect x="4.2" y="10.7" width="1.9" height="1.9" fill="currentColor"/>'
+    '</svg></button>'
+)
 
-def fd(sec):
-    m, s = divmod(int(sec), 60)
-    return "%d:%02d" % (m, s)
+
+def fmt_dur(sec):
+    """单节时长：只到分钟（与「本章累计」同口径，向下取整）"""
+    total_min = int(sec) // 60
+    h, m = divmod(total_min, 60)
+    return ("%d h %d min" % (h, m)) if h else ("%d min" % m)
 
 
-def fs(sec):
-    t = int(sec) // 60
-    a, b = divmod(t, 60)
-    return ("%d 小时 %d 分" % (a, b)) if a else ("%d 分钟" % b)
+def fmt_sum(sec):
+    total_min = int(sec) // 60
+    h, m = divmod(total_min, 60)
+    return ("%d 小时 %d 分" % (h, m)) if h else ("%d 分钟" % m)
 
 
-def fc(sec):
-    t = int(sec) // 60
-    a, b = divmod(t, 60)
-    return ("%d h %d min" % (a, b)) if a else ("%d min" % b)
+def fmt_cum(sec):
+    return fmt_dur(sec)
 
 
 CSS = """
-:root{--ink:#111;--ink2:#555;--line:#b9b9b9;--strong:#111;--accent:#2a6249}
+:root{
+  --ink:#111; --ink-2:#555; --line:#b9b9b9; --line-strong:#111; --paper:#fff;
+  --accent:#2a6249;
+}
 *{box-sizing:border-box}
-body{margin:0;padding:28px 14px 60px;background:#efefed;color:var(--ink);
-  font:13px/1.5 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-.sheet{width:860px;max-width:100%;margin:0 auto;background:#fff;padding:44px 52px 40px;
-  box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 32px rgba(0,0,0,.06)}
+html,body{margin:0;padding:0}
+body{
+  background:#efefed;
+  color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  font-size:13px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  padding:28px 14px 60px;
+}
+.sheet{
+  width:860px; max-width:100%; margin:0 auto; background:var(--paper);
+  padding:44px 52px 40px; box-shadow:0 1px 2px rgba(0,0,0,.08),0 12px 32px rgba(0,0,0,.06);
+}
 .head{text-align:center;margin-bottom:22px}
-h1{margin:0 0 8px;font-size:22px;line-height:1.35}
-.meta{margin:0;font-size:12.5px;color:var(--ink2)}
+h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:700;letter-spacing:.2px}
+.meta{margin:0;font-size:12.5px;color:var(--ink-2)}
 .hint{margin:8px 0 0;font-size:12px;color:#888}
 .rule{height:2px;background:var(--ink);margin:18px 0 0}
-.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 14px;
-  padding:10px 12px;border:1px solid #e2e2e2;background:#fafafa}
-.stat{font-size:12.5px;white-space:nowrap}
-.stat b{color:var(--accent)}
+
+.bar-wrap{
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  margin:16px 0 14px;padding:10px 12px;border:1px solid #e2e2e2;background:#fafafa;
+}
+.stat{font-size:12.5px;color:var(--ink);white-space:nowrap}
+.stat b{font-weight:700;color:var(--accent)}
 .track{flex:1 1 160px;height:6px;background:#e3e3e3;position:relative;min-width:120px}
-.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .18s}
-button{font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--ink);
-  background:var(--ink);color:#fff;cursor:pointer;border-radius:2px}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .18s ease}
+.acts{display:flex;gap:8px}
+button{
+  font:inherit;font-size:12px;padding:5px 12px;border:1px solid var(--ink);
+  background:var(--ink);color:#fff;cursor:pointer;border-radius:2px;
+}
 button.ghost{background:#fff;color:var(--ink)}
+button:hover{opacity:.85}
+
 table{width:100%;border-collapse:collapse;margin-top:4px;font-variant-numeric:tabular-nums}
-col.c1{width:6%}col.c2{width:43%}col.c3{width:9%}col.c4{width:17%}col.c5{width:8%}col.c6{width:17%}
-th{font-size:12px;padding:9px 5px;border:1px solid var(--strong);line-height:1.35}
+col.c-no{width:5%}
+col.c-name{width:46%}
+col.c-time{width:10%}
+col.c-cum{width:16%}
+col.c-chk{width:7%}
+col.c-doneat{width:16%}
+th{
+  font-size:12px;font-weight:700;padding:9px 5px;border:1px solid var(--line-strong);
+  background:#fff;line-height:1.35;
+}
 td{border:1px solid var(--line);padding:7px 8px;vertical-align:middle}
-td.c{text-align:center}
+td.c-no,td.c-time,td.c-cum,td.c-chk,td.c-doneat{text-align:center}
+td.c-time,td.c-cum{white-space:nowrap}
 tbody tr.item:hover{background:#f7f7f7}
-tr.ch td{border-top:1.6px solid var(--strong);border-bottom:1px solid var(--strong);
-  padding:10px 8px;font-weight:700;font-size:13.5px}
-.ch-meta{font-weight:400;color:var(--ink2);font-size:12px;margin-left:10px}
-.ch-prog{float:right;font-weight:400;font-size:11.5px;color:#8a8a8a}
+
+tr.ch td{
+  border-top:1.6px solid var(--line-strong);border-bottom:1px solid var(--line-strong);
+  padding:10px 8px;font-weight:700;font-size:13.5px;
+}
+.ch-row{display:flex;align-items:center;gap:10px;width:100%}
+.ch-name{white-space:nowrap}
+.ch-meta{font-weight:400;color:var(--ink-2);font-size:12px;white-space:nowrap}
+.ch-bar{flex:1 1 auto;min-width:60px;height:5px;background:#e6e6e6;position:relative}
+.ch-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--accent);transition:width .18s ease}
+.ch-prog{flex:0 0 auto;font-weight:400;font-size:11.5px;color:#8a8a8a;letter-spacing:.3px;min-width:38px;text-align:right}
 .ch-prog.has{color:var(--accent)}
-tr.done td{color:#adadad}
-.done-at{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums}
-input[type=checkbox]{appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:0;
-  border:1.4px solid var(--ink);background:#fff;cursor:pointer;position:relative}
-input[type=checkbox]:hover,input[type=checkbox]:checked{border-color:var(--accent)}
-input[type=checkbox]:checked::after{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;
-  border:solid var(--accent);border-width:0 1.6px 1.6px 0;transform:rotate(42deg)}
+
+tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
+
+.done-at{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+td.c-doneat{white-space:nowrap}
+.cal-btn{
+  background:transparent;border:0;padding:2px;margin-left:4px;color:#9b9b9b;
+  cursor:pointer;vertical-align:middle;line-height:0;border-radius:2px;
+}
+.cal-btn:hover{color:var(--accent);background:#f1f1f1}
+.cal-btn:focus-visible{outline:1px dashed #999;outline-offset:1px}
+
+/* 自绘日历弹层 */
+.cal-pop{
+  position:absolute;z-index:60;width:236px;background:#fff;
+  border:1px solid var(--line-strong);box-shadow:0 8px 24px rgba(0,0,0,.16);
+  padding:10px 10px 8px;user-select:none;
+  font-family:inherit;color:var(--ink);
+}
+.cal-pop[hidden]{display:none}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-title{font-size:12.5px;font-weight:700;letter-spacing:.3px}
+.cal-nav{
+  background:#fff;border:1px solid #d8d8d8;color:var(--ink);width:24px;height:24px;
+  padding:0;border-radius:2px;font-size:13px;line-height:1;cursor:pointer;
+}
+.cal-nav:hover{border-color:var(--accent);color:var(--accent)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-wd{font-size:10.5px;color:#888;text-align:center;padding:3px 0}
+.cal-day{
+  border:0;background:transparent;color:var(--ink);font:inherit;font-size:12px;
+  height:28px;padding:0;cursor:pointer;border-radius:2px;font-variant-numeric:tabular-nums;
+}
+.cal-day:hover{background:#f0f2f1}
+.cal-day.other{color:#c4c4c4}
+.cal-day.today{box-shadow:inset 0 0 0 1px var(--accent)}
+.cal-day.sel{background:var(--accent);color:#fff;font-weight:700}
+.cal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding-top:6px;border-top:1px solid #ececec}
+.cal-foot button{background:#fff;border:1px solid #d8d8d8;color:#555;font-size:11px;padding:3px 8px;border-radius:2px;cursor:pointer}
+.cal-foot button:hover{border-color:var(--accent);color:var(--accent)}
+
+/* 打勾庆祝（参考消除类游戏的居中弹字） */
+.cheer{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;overflow:hidden;
+}
+.cheer-word{
+  position:relative;font-family:"Arial Black","Arial Rounded MT Bold",Impact,"Microsoft YaHei",sans-serif;
+  font-weight:900;font-style:italic;letter-spacing:1px;line-height:1;white-space:nowrap;
+  font-size:clamp(54px,11vw,112px);
+  color:var(--c,#ffb02e);
+  -webkit-text-stroke:7px #fff;
+  paint-order:stroke fill;
+  filter:drop-shadow(0 6px 0 rgba(0,0,0,.22)) drop-shadow(0 10px 18px rgba(0,0,0,.16));
+  animation:cheerPop 1.15s cubic-bezier(.2,.8,.3,1) both;
+}
+.cheer-spark{
+  position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;
+  background:var(--sc,#ffd23f);border-radius:50%;opacity:0;
+  clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+  animation:sparkFly .85s ease-out both;
+}
+@keyframes cheerPop{
+  0%{transform:scale(.15) rotate(-18deg);opacity:0}
+  38%{transform:scale(1.28) rotate(-5deg);opacity:1}
+  55%{transform:scale(.94) rotate(-4deg)}
+  70%{transform:scale(1.06) rotate(-4deg);opacity:1}
+  84%{transform:scale(1) rotate(-4deg);opacity:1}
+  100%{transform:scale(1.12) rotate(-4deg) translateY(-14px);opacity:0}
+}
+@keyframes sparkFly{
+  0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0)}
+  25%{opacity:1}
+  100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1) rotate(140deg)}
+}
+
+input[type=checkbox]{
+  appearance:none;-webkit-appearance:none;width:15px;height:15px;margin:0;
+  border:1.4px solid var(--ink);background:#fff;cursor:pointer;position:relative;vertical-align:middle;
+  transition:border-color .12s ease;
+}
+input[type=checkbox]:hover{border-color:var(--accent)}
+input[type=checkbox]:checked{border-color:var(--accent)}
+input[type=checkbox]:checked::after{
+  content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;
+  border:solid var(--accent);border-width:0 1.6px 1.6px 0;transform:rotate(42deg);
+}
+
 .foot{margin:16px 0 0;font-size:11px;line-height:1.7;color:#777}
-@media(max-width:720px){body{padding:12px 0 40px}.sheet{padding:24px 16px}h1{font-size:18px}
-  table{font-size:12px}td{padding:6px 5px}.ch-meta{display:block;margin:2px 0 0}.ch-prog{float:none;display:block}}
+
+@media (max-width:720px){
+  body{padding:12px 0 40px}
+  .sheet{padding:24px 16px}
+  h1{font-size:18px}
+  table{font-size:12px}
+  td{padding:6px 5px}
+  .ch-row{flex-wrap:wrap;gap:4px 8px}
+  .ch-name,.ch-meta{white-space:normal}
+  .ch-meta{margin-left:0}
+  .ch-bar{flex:1 1 100%;min-width:0}
+  .ch-prog{min-width:0;text-align:left}
+}
+
 @media print{
   @page{size:A4 portrait;margin:14mm 12mm}
   :root{--accent:#111}
   body{background:#fff;padding:0;font-size:10.5pt}
   .sheet{width:auto;max-width:none;margin:0;padding:0;box-shadow:none}
-  .no-print{display:none!important}
-  h1{font-size:16pt}table{font-size:9.5pt}
-  th{padding:6px 4px}td{padding:4.5px 5px}
+  .no-print{display:none !important}
+  h1{font-size:16pt}
+  table{font-size:9.5pt}
+  th{padding:6px 4px}
+  td{padding:4.5px 5px}
   tbody tr{break-inside:avoid;page-break-inside:avoid}
   tr.ch{break-after:avoid;page-break-after:avoid}
   thead{display:table-header-group}
+  tr.ch td{padding:7px 5px}
+  .foot{margin-top:10px}
+  input:focus{outline:none}
+  .cal-btn,.cal-pop,.cheer{display:none !important}
+  .ch-bar,.ch-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ch-bar{background:#e6e6e6}
 }
 """
 
 JS = """
 (function(){
-  var KEY='checklist:'+CONFIG_ID;
-  var rows=[].slice.call(document.querySelectorAll('tr.item'));
-  var totalN=rows.length;
-  var totalSec=rows.reduce(function(a,r){return a+parseInt(r.dataset.sec,10)},0);
-  var statEl=document.getElementById('stat'),fillEl=document.getElementById('fill'),chEls={};
-  function fs(s){var m=Math.floor(s/60),h=Math.floor(m/60),mm=m%60;
-    return h?(h+' 小时 '+mm+' 分'):(mm+' 分钟')}
-  function pad(n){return n<10?'0'+n:''+n}
-  function now(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+
-    pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
-  function save(s){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
-  var state={};try{state=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){state={}}
+  var KEY = 'checklist:' + CONFIG_ID;
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tr.item'));
+  var totalN = rows.length;
+  var totalSec = rows.reduce(function(a, r){ return a + parseInt(r.dataset.sec, 10); }, 0);
+  var statEl = document.getElementById('stat');
+  var fillEl = document.getElementById('fill');
+  var chEls = {};
+  var chFillEls = {};
+
+  function fmtSum(sec){
+    var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
+    return h ? (h + ' 小时 ' + mm + ' 分') : (mm + ' 分钟');
+  }
+
+  function load(){
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); }
+    catch(e){ return {}; }
+  }
+  function save(s){
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){}
+  }
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function nowStr(){
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  var state = load();
+
   function apply(){
-    var dn=0,ds=0,pc={};
-    rows.forEach(function(r,i){
-      var rec=state[i]||{},box=r.querySelector('input[type=checkbox]'),when=r.querySelector('.done-at');
-      box.checked=!!rec.done;
-      when.textContent=rec.done?(rec.doneAt||''):'';
-      r.classList.toggle('done',box.checked);
-      var ch=r.dataset.ch;pc[ch]=pc[ch]||{n:0,d:0};pc[ch].n++;
-      if(box.checked){dn++;ds+=parseInt(r.dataset.sec,10);pc[ch].d++}
+    var doneN = 0, doneSec = 0, perCh = {};
+    rows.forEach(function(r, i){
+      var rec = state[i] || {};
+      var box = r.querySelector('input[type=checkbox]');
+      var when = r.querySelector('.done-at');
+      box.checked = !!rec.done;
+      when.textContent = rec.done ? (rec.doneAt || '').slice(0, 10) : '';
+      r.classList.toggle('done', box.checked);
+      var ch = r.dataset.ch;
+      perCh[ch] = perCh[ch] || {n:0, d:0};
+      perCh[ch].n++;
+      if (box.checked){
+        doneN++;
+        doneSec += parseInt(r.dataset.sec, 10);
+        perCh[ch].d++;
+      }
     });
-    statEl.innerHTML='已学 <b>'+dn+'</b> / '+totalN+' 讲 · <b>'+fs(ds)+'</b> / '+fs(totalSec);
-    fillEl.style.width=(totalN?dn/totalN*100:0).toFixed(1)+'%';
+    statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + totalN + ' 讲 · ' +
+      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(totalSec);
+    fillEl.style.width = (totalN ? (doneN / totalN * 100) : 0).toFixed(1) + '%';
     Object.keys(chEls).forEach(function(k){
-      var p=pc[k]||{n:0,d:0};
-      chEls[k].textContent=p.d+' / '+p.n;
-      chEls[k].classList.toggle('has',p.d>0);
+      var p = perCh[k] || {n:0, d:0};
+      chEls[k].textContent = p.d + ' / ' + p.n;
+      chEls[k].classList.toggle('has', p.d > 0);
+      if (chFillEls[k]) chFillEls[k].style.width = (p.n ? (p.d / p.n * 100) : 0).toFixed(1) + '%';
     });
   }
-  rows.forEach(function(r,i){
-    r.querySelector('input[type=checkbox]').addEventListener('change',function(){
-      if(this.checked){state[i]={done:true,doneAt:now()}}else{delete state[i]}
-      save(state);apply();
+
+  rows.forEach(function(r, i){
+    var box = r.querySelector('input[type=checkbox]');
+    box.addEventListener('change', function(){
+      if (box.checked){
+        state[i] = {done: true, doneAt: nowStr()};
+        celebrate();
+      } else {
+        delete state[i];
+      }
+      save(state);
+      apply();
     });
   });
-  [].forEach.call(document.querySelectorAll('[data-chprog]'),function(el){chEls[el.dataset.chprog]=el});
-  document.getElementById('printBtn').addEventListener('click',function(){window.print()});
-  document.getElementById('resetBtn').addEventListener('click',function(){
-    if(!confirm('清空所有打勾记录和完成时间？'))return;
-    state={};save(state);
-    rows.forEach(function(r){r.querySelector('input[type=checkbox]').checked=false});
+
+  /* ---------- 打勾庆祝：居中大字，随机夸赞且不与上次重复 ---------- */
+  var CHEERS = [
+    {w:'GOOD!', c:'#6ed158'},
+    {w:'GREAT!', c:'#3aa9ff'},
+    {w:'AMAZING!', c:'#ffb02e'},
+    {w:'EXCELLENT!', c:'#ff6aa9'},
+    {w:'UNBELIEVABLE!', c:'#a56bff'}
+  ];
+  var lastCheerIdx = -1;
+  function celebrate(){
+    var idx = Math.floor(Math.random() * (CHEERS.length - 1));
+    if (idx >= lastCheerIdx && lastCheerIdx >= 0) idx++;
+    lastCheerIdx = idx;
+    var item = CHEERS[idx];
+
+    var wrap = document.createElement('div');
+    wrap.className = 'cheer';
+    wrap.style.setProperty('--c', item.c);
+
+    var word = document.createElement('div');
+    word.className = 'cheer-word';
+    word.textContent = item.w;
+    wrap.appendChild(word);
+
+    var n = 12 + Math.floor(Math.random() * 13);
+    for (var k = 0; k < n; k++){
+      var sp = document.createElement('i');
+      sp.className = 'cheer-spark';
+      var ang = (Math.PI * 2 * k / n) + (Math.random() - .5) * .4;
+      var dist = 130 + Math.random() * 150;
+      sp.style.setProperty('--tx', Math.round(Math.cos(ang) * dist) + 'px');
+      sp.style.setProperty('--ty', Math.round(Math.sin(ang) * dist) + 'px');
+      sp.style.setProperty('--sc', k % 3 === 0 ? '#ffd23f' : (k % 3 === 1 ? '#fff' : item.c));
+      sp.style.animationDelay = (Math.random() * .08).toFixed(2) + 's';
+      wrap.appendChild(sp);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(function(){ if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 1300);
+  }
+
+  /* ---------- 自绘日历弹层（不依赖系统 date 控件） ---------- */
+  var calPop = document.createElement('div');
+  calPop.className = 'cal-pop';
+  calPop.hidden = true;
+  document.body.appendChild(calPop);
+  var calTarget = -1;
+  var calView = new Date();
+
+  function ymd(d){
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function closeCal(){ calPop.hidden = true; calTarget = -1; }
+
+  function renderCal(){
+    var y = calView.getFullYear(), m = calView.getMonth();
+    var todayStr = ymd(new Date());
+    var rec = calTarget >= 0 ? (state[calTarget] || {}) : {};
+    var selStr = rec.doneAt ? rec.doneAt.slice(0, 10) : '';
+
+    var offset = (new Date(y, m, 1).getDay() + 6) % 7; /* 周一开头 */
+    var dim = new Date(y, m + 1, 0).getDate();
+    var dprev = new Date(y, m, 0).getDate();
+
+    var html = '<div class="cal-head">' +
+      '<button type="button" class="cal-nav" data-act="prev" aria-label="上个月">&#8249;</button>' +
+      '<span class="cal-title">' + y + ' 年 ' + (m + 1) + ' 月</span>' +
+      '<button type="button" class="cal-nav" data-act="next" aria-label="下个月">&#8250;</button>' +
+      '</div><div class="cal-grid">';
+    ['一','二','三','四','五','六','日'].forEach(function(w){
+      html += '<span class="cal-wd">' + w + '</span>';
+    });
+    var i, d, ds;
+    for (i = offset - 1; i >= 0; i--){
+      d = new Date(y, m, -i);
+      ds = ymd(d);
+      html += '<button type="button" class="cal-day other" data-date="' + ds + '">' + (dprev - i) + '</button>';
+    }
+    for (i = 1; i <= dim; i++){
+      ds = ymd(new Date(y, m, i));
+      var cls = 'cal-day' + (ds === todayStr ? ' today' : '') + (ds === selStr ? ' sel' : '');
+      html += '<button type="button" class="' + cls + '" data-date="' + ds + '">' + i + '</button>';
+    }
+    var tail = (7 - ((offset + dim) % 7)) % 7;
+    for (i = 1; i <= tail; i++){
+      d = new Date(y, m + 1, i);
+      ds = ymd(d);
+      html += '<button type="button" class="cal-day other" data-date="' + ds + '">' + i + '</button>';
+    }
+    html += '</div><div class="cal-foot">' +
+      '<button type="button" data-act="today">今天</button>' +
+      '<button type="button" data-act="clear">清除日期</button></div>';
+    calPop.innerHTML = html;
+  }
+
+  function openCal(i, btn){
+    calTarget = i;
+    var rec = state[i] || {};
+    var base = rec.doneAt ? rec.doneAt.slice(0, 10) : '';
+    var d = base ? new Date(base + 'T00:00:00') : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    calView = new Date(d.getFullYear(), d.getMonth(), 1);
+    renderCal();
+    calPop.hidden = false;
+
+    var r = btn.getBoundingClientRect();
+    var pw = calPop.offsetWidth, ph = calPop.offsetHeight;
+    var vw = document.documentElement.clientWidth;
+    var left = r.right + window.scrollX - pw;
+    if (left < 8 + window.scrollX) left = 8 + window.scrollX;
+    if (left + pw > vw + window.scrollX - 8) left = vw + window.scrollX - pw - 8;
+    calPop.style.left = left + 'px';
+    var top = r.bottom + window.scrollY + 6;
+    if (top + ph > window.scrollY + window.innerHeight - 8){
+      top = r.top + window.scrollY - ph - 6;
+    }
+    calPop.style.top = top + 'px';
+  }
+
+  function pickDate(i, dstr){
+    state[i] = {done: true, doneAt: dstr};
+    save(state);
+    apply();
+    closeCal();
+  }
+
+  calPop.addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    e.stopPropagation();
+    if (b.dataset.act === 'prev'){
+      calView = new Date(calView.getFullYear(), calView.getMonth() - 1, 1);
+      renderCal();
+    } else if (b.dataset.act === 'next'){
+      calView = new Date(calView.getFullYear(), calView.getMonth() + 1, 1);
+      renderCal();
+    } else if (b.dataset.act === 'today'){
+      pickDate(calTarget, ymd(new Date()));
+    } else if (b.dataset.act === 'clear'){
+      var rec = state[calTarget] || {};
+      if (rec.done) state[calTarget] = {done: true, doneAt: ''};
+      save(state);
+      apply();
+      closeCal();
+    } else if (b.dataset.date){
+      pickDate(calTarget, b.dataset.date);
+    }
+  });
+
+  rows.forEach(function(r, i){
+    var btn = r.querySelector('.cal-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if (!calPop.hidden && calTarget === i){ closeCal(); return; }
+      openCal(i, btn);
+    });
+  });
+
+  document.addEventListener('click', function(e){
+    if (calPop.hidden) return;
+    if (calPop.contains(e.target) || (e.target.closest && e.target.closest('.cal-btn'))) return;
+    closeCal();
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') closeCal();
+  });
+  window.addEventListener('resize', closeCal);
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chprog]'), function(el){
+    var td = el.parentNode;
+    var nameEl = td.querySelector('.ch-name');
+    var metaEl = td.querySelector('.ch-meta');
+    if (nameEl && metaEl){
+      var rowEl = document.createElement('div');
+      rowEl.className = 'ch-row';
+      var barEl = document.createElement('span');
+      barEl.className = 'ch-bar';
+      var fillElCh = document.createElement('span');
+      fillElCh.className = 'ch-fill';
+      barEl.appendChild(fillElCh);
+      td.appendChild(rowEl);
+      rowEl.appendChild(nameEl);
+      rowEl.appendChild(metaEl);
+      rowEl.appendChild(barEl);
+      rowEl.appendChild(el);
+      chFillEls[el.dataset.chprog] = fillElCh;
+    }
+    chEls[el.dataset.chprog] = el;
+  });
+
+  document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    if (!confirm('清空所有打勾记录和完成时间？')) return;
+    state = {};
+    save(state);
+    rows.forEach(function(r){
+      r.querySelector('input[type=checkbox]').checked = false;
+    });
     apply();
   });
+
   apply();
 })();
 """
 
 
 def build_rows():
-    out, seq, ci = [], 1, 0
-    for title, items in CHAPTERS:
-        cs = sum(x for _, x in items)
-        out.append('<tr class="ch"><td colspan="6">%s'
-                   '<span class="ch-meta">共 %d 讲 · %s</span>'
-                   '<span class="ch-prog" data-chprog="%d">0 / %d</span></td></tr>'
-                   % (h.escape(title), len(items), fs(cs), ci, len(items)))
+    out = []
+    seq = 1
+    ch_index = 0
+    for ch_title, items in CHAPTERS:
+        ch_sec = sum(sec for _, sec in items)
+        out.append(
+            '<tr class="ch"><td colspan="6">'
+            '<span class="ch-name">%s</span>'
+            '<span class="ch-meta">共 %d 讲 · %s</span>'
+            '<span class="ch-prog" data-chprog="%d">0 / %d</span>'
+            '</td></tr>' % (html_lib.escape(ch_title), len(items),
+                            fmt_sum(ch_sec), ch_index, len(items)))
         cum = 0
         for name, sec in items:
             cum += sec
-            out.append('<tr class="item" data-ch="%d" data-sec="%d">'
-                       '<td class="c">%d</td><td>%s</td><td class="c">%s</td>'
-                       '<td class="c">%s</td>'
-                       '<td class="c"><input type="checkbox" aria-label="第 %d 讲 完成"></td>'
-                       '<td class="c"><span class="done-at"></span></td></tr>'
-                       % (ci, sec, seq, h.escape(name), fd(sec), fc(cum), seq))
+            out.append(
+                '<tr class="item" data-ch="%d" data-sec="%d">'
+                '<td class="c-no">%d</td>'
+                '<td class="c-name">%s</td>'
+                '<td class="c-time">%s</td>'
+                '<td class="c-cum">%s</td>'
+                '<td class="c-chk"><input type="checkbox" aria-label="第 %d 讲 完成"></td>'
+                '<td class="c-doneat"><span class="done-at"></span>%s</td>'
+                '</tr>' % (ch_index, sec, seq, html_lib.escape(name),
+                           fmt_dur(sec), fmt_cum(cum), seq, CAL_SVG))
             seq += 1
-        ci += 1
+        ch_index += 1
     return "\n".join(out)
 
 
+rows_html = build_rows()
 meta = "UP主：%s%s（共 %d 讲，总时长 %s）" % (
-    CONFIG["up"], ("｜" + CONFIG["subtitle"]) if CONFIG.get("subtitle") else "",
-    TOTAL_N, fs(TOTAL_SEC))
+    CONFIG["up"],
+    ("｜" + CONFIG["subtitle"]) if CONFIG.get("subtitle") else "",
+    TOTAL_N, fmt_sum(TOTAL_SEC))
 
-doc = """<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="utf-8">
+html_doc = """<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><style>{css}</style></head><body>
+<title>{title}</title>
+<style>{css}</style>
+</head>
+<body>
 <div class="sheet">
-<header class="head"><h1>{title}</h1>
-<p class="meta">{meta}</p>
-<p class="hint no-print">点“完成”列打勾，右侧会自动记下打勾时间；取消勾选则清除。进度保存在本机浏览器，可直接打印或另存为 PDF。</p>
-<div class="rule"></div></header>
-<div class="bar no-print">
-<span class="stat" id="stat">已学 <b>0</b> / {n} 讲 · <b>0 分钟</b> / {total}</span>
-<span class="track"><span class="fill" id="fill"></span></span>
-<span><button id="printBtn">打印 / 存为 PDF</button>
-<button id="resetBtn" class="ghost">清空记录</button></span>
-</div>
-<table><colgroup><col class="c1"><col class="c2"><col class="c3">
-<col class="c4"><col class="c5"><col class="c6"></colgroup>
-<thead><tr><th>编号</th><th>课程内容</th><th>时长</th>
-<th>本章累计<br>（到本节上完）</th><th>完成</th><th>完成时间</th></tr></thead>
-<tbody>
+  <header class="head">
+    <h1>{title}</h1>
+    <p class="meta">{meta}</p>
+    <p class="hint no-print">点“完成”列打勾，右侧会自动记下完成日期，也可点日历图标自行选日期；取消勾选则清除。进度保存在本机浏览器，可直接打印或另存为 PDF。</p>
+    <div class="rule"></div>
+  </header>
+
+  <div class="bar-wrap no-print">
+    <span class="stat" id="stat">已学 <b>0</b> / {total_n} 讲 · <b>0 分钟</b> / {total_time}</span>
+    <span class="track"><span class="fill" id="fill"></span></span>
+    <span class="acts">
+      <button id="printBtn">打印 / 存为 PDF</button>
+      <button id="resetBtn" class="ghost">清空记录</button>
+    </span>
+  </div>
+
+  <table>
+    <colgroup>
+      <col class="c-no"><col class="c-name"><col class="c-time">
+      <col class="c-cum"><col class="c-chk"><col class="c-doneat">
+    </colgroup>
+    <thead>
+      <tr>
+        <th>编号</th>
+        <th>课程内容</th>
+        <th>时长</th>
+        <th>本章累计<br>（到本节上完）</th>
+        <th>完成</th>
+        <th>完成时间</th>
+      </tr>
+    </thead>
+    <tbody>
 {rows}
-</tbody></table>
-<p class="foot">{note}</p>
+    </tbody>
+  </table>
+
+  <p class="foot">{note}</p>
 </div>
-<script>var CONFIG_ID={cid};{js}</script>
-</body></html>""".format(title=h.escape(CONFIG["title"]), css=CSS,
-                         meta=h.escape(meta), n=TOTAL_N, total=fs(TOTAL_SEC),
-                         rows=build_rows(), note=h.escape(CONFIG["note"]),
-                         cid="'%s'" % CONFIG["id"], js=JS)
+<script>
+var CONFIG_ID = {cid};
+{js}
+</script>
+</body>
+</html>
+""".format(title=html_lib.escape(CONFIG["title"]), css=CSS, meta=html_lib.escape(meta),
+           total_n=TOTAL_N, total_time=fmt_sum(TOTAL_SEC), rows=rows_html,
+           note=html_lib.escape(CONFIG["note"]),
+           cid="'%s'" % CONFIG["id"], js=JS)
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    CONFIG["stem"] + ".html")
 with open(out, "w", encoding="utf-8") as f:
-    f.write(doc)
+    f.write(html_doc)
+
 print("HTML_OK:", out)
-print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fs(TOTAL_SEC))
+print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 ```
 
 ## 踩过的坑
@@ -546,17 +975,19 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fs(TOTAL_SEC))
 
 **HTML**
 
-7. `input[type=date]` 空值会显示 `dd/mm/yyyy` 占位符，要么隐藏占位符，要么干脆不用 date 控件（现在版本用纯文本 span，勾选自动写时间）
-8. 打印时 `:root{--accent:#111}` 把墨绿压成黑，避免彩色打印出现杂色
+7. 不用原生 `<input type="date">`（空值会显示 `dd/mm/yyyy` 占位符，且样式不可控）；改为文本 span + 自绘 SVG 图标 + 自绘日历弹层，弹层按图标位置定位并在底部空间不足时向上翻转
+8. 打印时 `:root{--accent:#111}` 把墨绿压成黑，避免彩色打印出现杂色；`.cal-btn/.cal-pop/.cheer` 打印隐藏
 9. `<thead>` 要 `display:table-header-group` 才会每页重复；`tr.ch{break-after:avoid}` 防章标题落在页脚
-10. `localStorage` 的 key 用 `checklist:<BV号>`，不同课程互不覆盖
+10. `localStorage` 的 key 用 `checklist:<BV号>`，不同课程互不覆盖；日期只存 `YYYY-MM-DD`，旧数据带 `HH:MM` 时显示端 `slice(0,10)` 兼容，不清空旧记录
+11. 章标题行进度条用内层 `div.ch-row`（flex）包住章名/时长/进度条/计数；直接给 `<td>` 设 flex 会破坏表格布局
+12. 庆祝弹字用 `position:fixed;inset:0` 居中 + `pointer-events:none`，不影响继续点击；「不与上次重复」用 `随机 0..n-2，若 ≥ 上次下标则 +1` 实现等概率排除
 
 ## 自检清单
 
 - [ ] 秒数总和与接口 `data.duration` 一致（或差额正好等于被略去分P）
 - [ ] 章节数、讲数、每章总时长三者自洽
 - [ ] PDF 页数合理，每页最后一行不是章标题
-- [ ] HTML 勾选 → 进度联动、时间写入；取消 → 时间清空
+- [ ] HTML 勾选 → 总进度与章进度条联动、日期写入、居中弹字且相邻两次不同；取消 → 日期清空；日历图标可选日期
 - [ ] 打印预览：无工具条、表头重复、无空白占位符
 - [ ] 文件里没有本机路径、真实姓名、邮箱等隐私信息
 
