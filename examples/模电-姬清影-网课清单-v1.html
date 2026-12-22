@@ -90,6 +90,26 @@ td.c-doneat{white-space:nowrap}
 .cal-btn:hover{color:var(--accent);background:#f1f1f1}
 .cal-btn:focus-visible{outline:1px dashed #999;outline-offset:1px}
 
+/* 标红模式：不用看的课 */
+.skip-btn{
+  display:none;align-items:center;justify-content:center;position:relative;z-index:1;
+  width:18px;height:18px;margin-left:4px;padding:0;
+  border:1.5px solid #e6a3a3;background:#fff;color:#e6a3a3;
+  cursor:pointer;vertical-align:middle;border-radius:2px;line-height:1;
+}
+.skip-btn:hover{background:#fdf4f4}
+.skip-btn svg{display:block}
+body.mark-mode tr.item:not(.done) .skip-btn{display:inline-flex}
+tr.item.skip .skip-btn{border-color:#b3261e;color:#b3261e;background:#fdecec}
+tr.item.skip .cal-btn{display:none}
+tr.item.skip td{position:relative;color:#a9a9a9}
+tr.item.skip td::after{
+  content:"";position:absolute;left:0;right:0;top:50%;height:1.6px;
+  background:#111;transform:translateY(-50%);pointer-events:none;
+}
+tr.item.skip input[type=checkbox]{opacity:.35;cursor:not-allowed}
+input[type=checkbox]:disabled{pointer-events:none}
+
 /* 自绘日历弹层 */
 .cal-pop{
   position:absolute;z-index:60;width:236px;background:#fff;
@@ -197,7 +217,8 @@ input[type=checkbox]:checked::after{
   tr.ch td{padding:7px 5px}
   .foot{margin-top:10px}
   input:focus{outline:none}
-  .cal-btn,.cal-pop,.cheer{display:none !important}
+  .cal-btn,.cal-pop,.cheer,.skip-btn{display:none !important}
+  tr.item.skip td::after{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ch-bar,.ch-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ch-bar{background:#e6e6e6}
 }
@@ -223,6 +244,7 @@ input[type=checkbox]:checked::after{
       <button id="importBtn" class="ghost" title="从备份文件恢复进度">导入备份</button>
       <button id="restoreBtn" class="ghost" style="display:none" title="恢复上次重置前的记录">恢复上次记录</button>
       <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行日历图标右边出现 X，点击把不用看的课标红划掉">标红模式：关</button>
     </span>
   </div>
 
@@ -435,6 +457,7 @@ var CONFIG_ID = 'BV1tuXaYrELq';
   var chEls = {};
   var chFillEls = {};
   var chPctEls = {};
+  var chMetaEls = {};
 
   function fmtSum(sec){
     var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
@@ -456,46 +479,105 @@ var CONFIG_ID = 'BV1tuXaYrELq';
 
   var state = load();
 
+  function fmtCum(sec){
+    var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
+    return h ? (h + ' h ' + mm + ' min') : (mm + ' min');
+  }
+
   function apply(){
-    var doneN = 0, doneSec = 0, perCh = {};
+    var doneN = 0, doneSec = 0, liveN = 0, liveSec = 0, perCh = {}, runCh = {};
     rows.forEach(function(r, i){
       var rec = state[i] || {};
       var box = r.querySelector('input[type=checkbox]');
       var when = r.querySelector('.done-at');
+      var skipped = !!rec.skip && !rec.done;
       box.checked = !!rec.done;
+      box.disabled = skipped;
       when.textContent = rec.done ? (rec.doneAt || '').slice(0, 10) : '';
       r.classList.toggle('done', box.checked);
+      r.classList.toggle('skip', skipped);
       var ch = r.dataset.ch;
-      perCh[ch] = perCh[ch] || {n:0, d:0};
-      perCh[ch].n++;
+      var sec = parseInt(r.dataset.sec, 10);
+      perCh[ch] = perCh[ch] || {n:0, d:0, sec:0};
+      runCh[ch] = runCh[ch] || 0;
+      if (!skipped){
+        liveN++;
+        liveSec += sec;
+        perCh[ch].n++;
+        perCh[ch].sec += sec;
+        runCh[ch] += sec;
+      }
+      r.querySelector('.c-cum').textContent = fmtCum(runCh[ch]);
       if (box.checked){
         doneN++;
-        doneSec += parseInt(r.dataset.sec, 10);
+        doneSec += sec;
         perCh[ch].d++;
       }
     });
-    statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + totalN + ' 讲 · ' +
-      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(totalSec);
-    fillEl.style.width = (totalN ? (doneN / totalN * 100) : 0).toFixed(1) + '%';
-    document.getElementById('pct').textContent = (totalN ? Math.round(doneN / totalN * 100) : 0) + '%';
+    statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + liveN + ' 讲 · ' +
+      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec);
+    fillEl.style.width = (liveN ? (doneN / liveN * 100) : 0).toFixed(1) + '%';
+    document.getElementById('pct').textContent = (liveN ? Math.round(doneN / liveN * 100) : 0) + '%';
     Object.keys(chEls).forEach(function(k){
-      var p = perCh[k] || {n:0, d:0};
+      var p = perCh[k] || {n:0, d:0, sec:0};
       chEls[k].textContent = p.d + ' / ' + p.n;
       chEls[k].classList.toggle('has', p.d > 0);
       if (chFillEls[k]) chFillEls[k].style.width = (p.n ? (p.d / p.n * 100) : 0).toFixed(1) + '%';
       if (chPctEls[k]) chPctEls[k].textContent = (p.n ? Math.round(p.d / p.n * 100) : 0) + '%';
+      if (chMetaEls[k]) chMetaEls[k].textContent = '共 ' + p.n + ' 讲 · ' + fmtSum(p.sec);
     });
   }
+
+  /* ---------- 标红模式：把不用看的课标红划掉（已看过的课不能标） ---------- */
+  var markOn = false;
+  try { markOn = localStorage.getItem('checklist-markmode') === 'on'; } catch(e){}
+  var markBtn = document.getElementById('markBtn');
+  function syncMarkBtn(){
+    document.body.classList.toggle('mark-mode', markOn);
+    markBtn.textContent = markOn ? '标红模式：开' : '标红模式：关';
+    markBtn.setAttribute('aria-pressed', markOn ? 'true' : 'false');
+    markBtn.style.color = markOn ? '#b3261e' : '';
+    markBtn.style.borderColor = markOn ? '#b3261e' : '';
+    markBtn.style.background = markOn ? '#fdecec' : '';
+  }
+  markBtn.addEventListener('click', function(){
+    markOn = !markOn;
+    try { localStorage.setItem('checklist-markmode', markOn ? 'on' : 'off'); } catch(e){}
+    syncMarkBtn();
+  });
+  syncMarkBtn();
 
   rows.forEach(function(r, i){
     var box = r.querySelector('input[type=checkbox]');
     box.addEventListener('change', function(){
       if (box.checked){
+        var rec = state[i] || {};
+        if (rec.skip){ box.checked = false; return; }
         state[i] = {done: true, doneAt: nowStr()};
         celebrate();
       } else {
         delete state[i];
       }
+      save(state);
+      apply();
+    });
+
+    var cell = r.querySelector('.c-doneat');
+    var calBtn = r.querySelector('.cal-btn');
+    var skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'skip-btn';
+    skipBtn.title = '不用看这节课（标红划掉）';
+    skipBtn.setAttribute('aria-label', '标红：不用看这节课');
+    skipBtn.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    if (calBtn && calBtn.nextSibling) cell.insertBefore(skipBtn, calBtn.nextSibling);
+    else cell.appendChild(skipBtn);
+    skipBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var rec = state[i] || {};
+      if (rec.done) return;            /* 已经看过的课不能标红 */
+      if (rec.skip) delete state[i];   /* 再点一次取消标红 */
+      else state[i] = {skip: true};
       save(state);
       apply();
     });
@@ -620,6 +702,7 @@ var CONFIG_ID = 'BV1tuXaYrELq';
   }
 
   function pickDate(i, dstr){
+    if (state[i] && state[i].skip) return;
     state[i] = {done: true, doneAt: dstr};
     save(state);
     apply();
@@ -693,6 +776,8 @@ var CONFIG_ID = 'BV1tuXaYrELq';
       var pctEl = td.querySelector('.ch-pct');
       if (pctEl) rowEl.appendChild(pctEl);
       chFillEls[el.dataset.chprog] = fillElCh;
+      var metaEl2 = rowEl.querySelector('.ch-meta');
+      if (metaEl2) chMetaEls[el.dataset.chprog] = metaEl2;
     }
     chEls[el.dataset.chprog] = el;
   });
@@ -704,22 +789,22 @@ var CONFIG_ID = 'BV1tuXaYrELq';
   var importFile = document.getElementById('importFile');
   var restoreBtn = document.getElementById('restoreBtn');
 
-  function countDone(s){
+  function countEntries(s){
     if (!s || typeof s !== 'object') return 0;
     var n = 0;
-    Object.keys(s).forEach(function(k){ if (s[k] && s[k].done) n++; });
+    Object.keys(s).forEach(function(k){ if (s[k] && (s[k].done || s[k].skip)) n++; });
     return n;
   }
   function syncRestoreBtn(){
     var has = false;
-    try { has = countDone(JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null')) > 0; } catch(e){}
+    try { has = countEntries(JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null')) > 0; } catch(e){}
     restoreBtn.style.display = has ? '' : 'none';
   }
   restoreBtn.addEventListener('click', function(){
     var bak = null;
     try { bak = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); } catch(e){}
-    if (!countDone(bak)){ syncRestoreBtn(); return; }
-    if (!confirm('用上次重置前的记录覆盖当前进度？（备份中有 ' + countDone(bak) + ' 讲已完成）')) return;
+    if (!countEntries(bak)){ syncRestoreBtn(); return; }
+    if (!confirm('用上次重置前的记录覆盖当前进度？（备份中有 ' + countEntries(bak) + ' 讲已标记）')) return;
     state = bak;
     save(state);
     try { localStorage.removeItem(BACKUP_KEY); } catch(e){}
@@ -751,8 +836,8 @@ var CONFIG_ID = 'BV1tuXaYrELq';
         alert('备份文件格式不对，无法导入。');
         return;
       }
-      var n = countDone(s);
-      if (!confirm('导入备份将覆盖当前进度（备份中有 ' + n + ' 讲已完成），确定？')) return;
+      var n = countEntries(s);
+      if (!confirm('导入备份将覆盖当前进度（备份中有 ' + n + ' 讲已标记），确定？')) return;
       state = s;
       save(state);
       apply();
@@ -773,7 +858,7 @@ var CONFIG_ID = 'BV1tuXaYrELq';
   document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
   document.getElementById('resetBtn').addEventListener('click', function(){
     if (!confirm('清空所有打勾记录和完成时间？')) return;
-    if (countDone(state) > 0){
+    if (countEntries(state) > 0){
       try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch(e){}
     }
     state = {};

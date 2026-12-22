@@ -16,14 +16,16 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 | 必须 | 一个 B 站视频链接或 BV 号（合集里的单集也可以，会自动取整个合集） |
 | 可选 | 要 PDF、要 HTML，或两者都要（默认两者都出） |
 | 可选 | 章节划分偏好、是否略去某些分P（如推广、插曲、结语） |
-| 可选 | 输出文件名（默认 `科目-老师-网课清单`） |
+| 可选 | 输出文件名（默认 `科目-老师-网课清单`；实际输出自动带版本后缀，如 `科目-老师-网课清单-v1.html`，每次生成自动递增，不覆盖旧版本） |
 
 **输出**
 
 | 文件 | 形态 | 说明 |
 |---|---|---|
-| `科目-老师-网课清单.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
-| `科目-老师-网课清单.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件 |
+| `科目-老师-网课清单-vN.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
+| `科目-老师-网课清单-vN.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件；「标红模式」可把不用看的课标红划掉并从统计中剔除 |
+
+文件名里的 `-vN` 是版本后缀：生成时扫描输出目录里已有的 `-v数字` 文件，自动取最大号 +1，旧版本保留不覆盖。
 
 两者共用同一份课程数据（`checklist_data.py` 里的 `CONFIG` 与 `CHAPTERS`），改一处即可同时更新。
 
@@ -60,6 +62,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 - 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
 - 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
 - 防误删：点「清空记录」确认后，旧进度先存入 `checklist:<BV号>:backup`，工具条出现「恢复上次记录」按钮，点一下还原；「导出备份」下载 `科目-老师-进度备份-YYYY-MM-DD.json`，「导入备份」选择该文件即可恢复（换浏览器/电脑也能用）
+- 标红模式：工具条「标红模式：开/关」按钮（开时红字红框）；开启后每行日历图标右边出现淡红方框 X，点击变深红、整行画黑色横线划掉（再点取消）；已打勾的课不显示 X、不能标红；标红的课不计入总/章讲数、时长、进度条、百分比与「本章累计」，并禁用打勾和日历；状态存 `state[i] = {skip:true}`，重置备份/导出导入一并生效；打印时 X 按钮隐藏、横线保留
 
 ## 执行流程
 
@@ -470,6 +473,26 @@ td.c-doneat{white-space:nowrap}
 .cal-btn:hover{color:var(--accent);background:#f1f1f1}
 .cal-btn:focus-visible{outline:1px dashed #999;outline-offset:1px}
 
+/* 标红模式：不用看的课 */
+.skip-btn{
+  display:none;align-items:center;justify-content:center;position:relative;z-index:1;
+  width:18px;height:18px;margin-left:4px;padding:0;
+  border:1.5px solid #e6a3a3;background:#fff;color:#e6a3a3;
+  cursor:pointer;vertical-align:middle;border-radius:2px;line-height:1;
+}
+.skip-btn:hover{background:#fdf4f4}
+.skip-btn svg{display:block}
+body.mark-mode tr.item:not(.done) .skip-btn{display:inline-flex}
+tr.item.skip .skip-btn{border-color:#b3261e;color:#b3261e;background:#fdecec}
+tr.item.skip .cal-btn{display:none}
+tr.item.skip td{position:relative;color:#a9a9a9}
+tr.item.skip td::after{
+  content:"";position:absolute;left:0;right:0;top:50%;height:1.6px;
+  background:#111;transform:translateY(-50%);pointer-events:none;
+}
+tr.item.skip input[type=checkbox]{opacity:.35;cursor:not-allowed}
+input[type=checkbox]:disabled{pointer-events:none}
+
 /* 自绘日历弹层 */
 .cal-pop{
   position:absolute;z-index:60;width:236px;background:#fff;
@@ -577,7 +600,8 @@ input[type=checkbox]:checked::after{
   tr.ch td{padding:7px 5px}
   .foot{margin-top:10px}
   input:focus{outline:none}
-  .cal-btn,.cal-pop,.cheer{display:none !important}
+  .cal-btn,.cal-pop,.cheer,.skip-btn{display:none !important}
+  tr.item.skip td::after{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ch-bar,.ch-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .ch-bar{background:#e6e6e6}
 }
@@ -594,6 +618,7 @@ JS = """
   var chEls = {};
   var chFillEls = {};
   var chPctEls = {};
+  var chMetaEls = {};
 
   function fmtSum(sec){
     var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
@@ -615,46 +640,105 @@ JS = """
 
   var state = load();
 
+  function fmtCum(sec){
+    var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
+    return h ? (h + ' h ' + mm + ' min') : (mm + ' min');
+  }
+
   function apply(){
-    var doneN = 0, doneSec = 0, perCh = {};
+    var doneN = 0, doneSec = 0, liveN = 0, liveSec = 0, perCh = {}, runCh = {};
     rows.forEach(function(r, i){
       var rec = state[i] || {};
       var box = r.querySelector('input[type=checkbox]');
       var when = r.querySelector('.done-at');
+      var skipped = !!rec.skip && !rec.done;
       box.checked = !!rec.done;
+      box.disabled = skipped;
       when.textContent = rec.done ? (rec.doneAt || '').slice(0, 10) : '';
       r.classList.toggle('done', box.checked);
+      r.classList.toggle('skip', skipped);
       var ch = r.dataset.ch;
-      perCh[ch] = perCh[ch] || {n:0, d:0};
-      perCh[ch].n++;
+      var sec = parseInt(r.dataset.sec, 10);
+      perCh[ch] = perCh[ch] || {n:0, d:0, sec:0};
+      runCh[ch] = runCh[ch] || 0;
+      if (!skipped){
+        liveN++;
+        liveSec += sec;
+        perCh[ch].n++;
+        perCh[ch].sec += sec;
+        runCh[ch] += sec;
+      }
+      r.querySelector('.c-cum').textContent = fmtCum(runCh[ch]);
       if (box.checked){
         doneN++;
-        doneSec += parseInt(r.dataset.sec, 10);
+        doneSec += sec;
         perCh[ch].d++;
       }
     });
-    statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + totalN + ' 讲 · ' +
-      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(totalSec);
-    fillEl.style.width = (totalN ? (doneN / totalN * 100) : 0).toFixed(1) + '%';
-    document.getElementById('pct').textContent = (totalN ? Math.round(doneN / totalN * 100) : 0) + '%';
+    statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + liveN + ' 讲 · ' +
+      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec);
+    fillEl.style.width = (liveN ? (doneN / liveN * 100) : 0).toFixed(1) + '%';
+    document.getElementById('pct').textContent = (liveN ? Math.round(doneN / liveN * 100) : 0) + '%';
     Object.keys(chEls).forEach(function(k){
-      var p = perCh[k] || {n:0, d:0};
+      var p = perCh[k] || {n:0, d:0, sec:0};
       chEls[k].textContent = p.d + ' / ' + p.n;
       chEls[k].classList.toggle('has', p.d > 0);
       if (chFillEls[k]) chFillEls[k].style.width = (p.n ? (p.d / p.n * 100) : 0).toFixed(1) + '%';
       if (chPctEls[k]) chPctEls[k].textContent = (p.n ? Math.round(p.d / p.n * 100) : 0) + '%';
+      if (chMetaEls[k]) chMetaEls[k].textContent = '共 ' + p.n + ' 讲 · ' + fmtSum(p.sec);
     });
   }
+
+  /* ---------- 标红模式：把不用看的课标红划掉（已看过的课不能标） ---------- */
+  var markOn = false;
+  try { markOn = localStorage.getItem('checklist-markmode') === 'on'; } catch(e){}
+  var markBtn = document.getElementById('markBtn');
+  function syncMarkBtn(){
+    document.body.classList.toggle('mark-mode', markOn);
+    markBtn.textContent = markOn ? '标红模式：开' : '标红模式：关';
+    markBtn.setAttribute('aria-pressed', markOn ? 'true' : 'false');
+    markBtn.style.color = markOn ? '#b3261e' : '';
+    markBtn.style.borderColor = markOn ? '#b3261e' : '';
+    markBtn.style.background = markOn ? '#fdecec' : '';
+  }
+  markBtn.addEventListener('click', function(){
+    markOn = !markOn;
+    try { localStorage.setItem('checklist-markmode', markOn ? 'on' : 'off'); } catch(e){}
+    syncMarkBtn();
+  });
+  syncMarkBtn();
 
   rows.forEach(function(r, i){
     var box = r.querySelector('input[type=checkbox]');
     box.addEventListener('change', function(){
       if (box.checked){
+        var rec = state[i] || {};
+        if (rec.skip){ box.checked = false; return; }
         state[i] = {done: true, doneAt: nowStr()};
         celebrate();
       } else {
         delete state[i];
       }
+      save(state);
+      apply();
+    });
+
+    var cell = r.querySelector('.c-doneat');
+    var calBtn = r.querySelector('.cal-btn');
+    var skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'skip-btn';
+    skipBtn.title = '不用看这节课（标红划掉）';
+    skipBtn.setAttribute('aria-label', '标红：不用看这节课');
+    skipBtn.innerHTML = '<svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+    if (calBtn && calBtn.nextSibling) cell.insertBefore(skipBtn, calBtn.nextSibling);
+    else cell.appendChild(skipBtn);
+    skipBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var rec = state[i] || {};
+      if (rec.done) return;            /* 已经看过的课不能标红 */
+      if (rec.skip) delete state[i];   /* 再点一次取消标红 */
+      else state[i] = {skip: true};
       save(state);
       apply();
     });
@@ -779,6 +863,7 @@ JS = """
   }
 
   function pickDate(i, dstr){
+    if (state[i] && state[i].skip) return;
     state[i] = {done: true, doneAt: dstr};
     save(state);
     apply();
@@ -852,6 +937,8 @@ JS = """
       var pctEl = td.querySelector('.ch-pct');
       if (pctEl) rowEl.appendChild(pctEl);
       chFillEls[el.dataset.chprog] = fillElCh;
+      var metaEl2 = rowEl.querySelector('.ch-meta');
+      if (metaEl2) chMetaEls[el.dataset.chprog] = metaEl2;
     }
     chEls[el.dataset.chprog] = el;
   });
@@ -863,22 +950,22 @@ JS = """
   var importFile = document.getElementById('importFile');
   var restoreBtn = document.getElementById('restoreBtn');
 
-  function countDone(s){
+  function countEntries(s){
     if (!s || typeof s !== 'object') return 0;
     var n = 0;
-    Object.keys(s).forEach(function(k){ if (s[k] && s[k].done) n++; });
+    Object.keys(s).forEach(function(k){ if (s[k] && (s[k].done || s[k].skip)) n++; });
     return n;
   }
   function syncRestoreBtn(){
     var has = false;
-    try { has = countDone(JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null')) > 0; } catch(e){}
+    try { has = countEntries(JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null')) > 0; } catch(e){}
     restoreBtn.style.display = has ? '' : 'none';
   }
   restoreBtn.addEventListener('click', function(){
     var bak = null;
     try { bak = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null'); } catch(e){}
-    if (!countDone(bak)){ syncRestoreBtn(); return; }
-    if (!confirm('用上次重置前的记录覆盖当前进度？（备份中有 ' + countDone(bak) + ' 讲已完成）')) return;
+    if (!countEntries(bak)){ syncRestoreBtn(); return; }
+    if (!confirm('用上次重置前的记录覆盖当前进度？（备份中有 ' + countEntries(bak) + ' 讲已标记）')) return;
     state = bak;
     save(state);
     try { localStorage.removeItem(BACKUP_KEY); } catch(e){}
@@ -910,8 +997,8 @@ JS = """
         alert('备份文件格式不对，无法导入。');
         return;
       }
-      var n = countDone(s);
-      if (!confirm('导入备份将覆盖当前进度（备份中有 ' + n + ' 讲已完成），确定？')) return;
+      var n = countEntries(s);
+      if (!confirm('导入备份将覆盖当前进度（备份中有 ' + n + ' 讲已标记），确定？')) return;
       state = s;
       save(state);
       apply();
@@ -932,7 +1019,7 @@ JS = """
   document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
   document.getElementById('resetBtn').addEventListener('click', function(){
     if (!confirm('清空所有打勾记录和完成时间？')) return;
-    if (countDone(state) > 0){
+    if (countEntries(state) > 0){
       try { localStorage.setItem(BACKUP_KEY, JSON.stringify(state)); } catch(e){}
     }
     state = {};
@@ -1015,6 +1102,7 @@ html_doc = """<!DOCTYPE html>
       <button id="importBtn" class="ghost" title="从备份文件恢复进度">导入备份</button>
       <button id="restoreBtn" class="ghost" style="display:none" title="恢复上次重置前的记录">恢复上次记录</button>
       <input id="importFile" type="file" accept=".json,application/json" style="display:none">
+      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行日历图标右边出现 X，点击把不用看的课标红划掉">标红模式：关</button>
     </span>
   </div>
 
@@ -1051,9 +1139,16 @@ var CONFIG_ID = {cid};
            note=html_lib.escape(CONFIG["note"]),
            cid="'%s'" % CONFIG["id"], js=JS)
 
-out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "html",
-                   CONFIG["stem"] + ".html")
-os.makedirs(os.path.dirname(out), exist_ok=True)
+outdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "html")
+os.makedirs(outdir, exist_ok=True)
+import re as _re
+_ver = 1
+_pat = _re.compile(r"^" + _re.escape(CONFIG["stem"]) + r"-v(\d+)\.html$")
+for _f in os.listdir(outdir):
+    _m = _pat.match(_f)
+    if _m:
+        _ver = max(_ver, int(_m.group(1)) + 1)
+out = os.path.join(outdir, CONFIG["stem"] + "-v%d.html" % _ver)
 with open(out, "w", encoding="utf-8") as f:
     f.write(html_doc)
 
@@ -1081,6 +1176,8 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 11. 章标题行进度条用内层 `div.ch-row`（flex）包住章名/时长/进度条/计数；直接给 `<td>` 设 flex 会破坏表格布局
 12. 庆祝弹字用 `position:fixed;inset:0` 居中 + `pointer-events:none`，不影响继续点击；「不与上次重复」用 `随机 0..n-2，若 ≥ 上次下标则 +1` 实现等概率排除
 13. 清空记录前先把当前 state 写入 `KEY + ':backup'`（仅当有已完成项时），再清空；恢复按钮按备份是否存在决定显隐；导出/导入用 JSON 文件（`{key, savedAt, state}`），导入兼容裸 state 对象
+14. 版本化输出：生成前扫描输出目录的 `-v(\d+)` 取最大号 +1，输出 `<stem>-v<N>.<ext>`，不覆盖旧版；PDF 与 HTML 脚本同一规则
+15. 标红模式的黑色横线用 `tr.item.skip td::after` 绝对定位在 50% 高度画线（`pointer-events:none`），避免 `text-decoration` 只划文字不跨格；X 按钮 `z-index:1` 压在横线之上；`apply()` 统一按 `skip` 重算讲数/时长/进度/百分比/章标题「共 N 讲」与每行「本章累计」
 
 ## 自检清单
 
@@ -1089,6 +1186,8 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 - [ ] PDF 页数合理，每页最后一行不是章标题
 - [ ] HTML 勾选 → 总进度与章进度条及百分比联动、日期写入、居中弹字且相邻两次不同；取消 → 日期清空；日历图标可选日期
 - [ ] HTML 清空记录 → 自动备份并出现「恢复上次记录」，点恢复能还原；导出备份能下载 JSON，导入备份能恢复进度
+- [ ] 生成文件带 `-vN` 版本后缀（已存在 v1 时再生成得 v2，不覆盖）
+- [ ] HTML 标红模式：开启后未完成行出现淡红 X，点击变深红并整行划线，总/章讲数、时长、进度条、百分比、本章累计同步扣减；已看过的课无 X 且不能标红；再点 X 可恢复
 - [ ] 打印预览：无工具条、表头重复、无空白占位符
 - [ ] 文件里没有本机路径、真实姓名、邮箱等隐私信息
 
