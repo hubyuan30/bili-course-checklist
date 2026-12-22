@@ -54,7 +54,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 
 - 正文黑白，只用一个深墨绿 `#2a6249` 做强调：进度数字、进度条、勾选框对勾、完成日期文字、有进度的章计数与章进度条
 - 打印时强调色自动转黑，保持纸面纯黑白
-- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条 + 百分比、`打印 / 存为 PDF`、`清空记录`、`导出备份`、`导入备份`（有备份时显示「恢复上次记录」）；打印时整条隐藏
+- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条 + 百分比、`打印 / 存为 PDF`、`清空记录`、`导出备份`、`导入备份`（有备份时显示「恢复上次记录」）；下滑后吸顶悬浮（position:sticky，吸附时加阴影）；打印时整条隐藏
 - 每个章标题行：章名 + `共 N 讲 · X 小时 Y 分` + 章进度条（flex 撑满中间）+ 右侧 `已勾 / 总数` + 章百分比
 - 完成日期列末尾是内嵌 SVG 日历图标，点开**自己画的日历弹层**（切月、今天、清除日期、点空白/Esc 关闭），不使用 `<input type="date">`
 - 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
@@ -411,9 +411,12 @@ h1{margin:0 0 8px;font-size:22px;line-height:1.35;font-weight:700;letter-spacing
 .rule{height:2px;background:var(--ink);margin:18px 0 0}
 
 .bar-wrap{
+  position:sticky;top:0;z-index:30;
   display:flex;align-items:center;gap:14px;flex-wrap:wrap;
   margin:16px 0 14px;padding:10px 12px;border:1px solid #e2e2e2;background:#fafafa;
+  transition:box-shadow .15s ease;
 }
+.bar-wrap.stuck{background:#fff;border-color:#d6d6d6;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .stat{font-size:12.5px;color:var(--ink);white-space:nowrap}
 .stat b{font-weight:700;color:var(--accent)}
 .track{flex:1 1 160px;height:6px;background:#e3e3e3;position:relative;min-width:120px}
@@ -916,6 +919,15 @@ JS = """
     reader.readAsText(f);
   });
   syncRestoreBtn();
+
+  /* ---------- 顶部工具条：下滑后悬浮置顶 ---------- */
+  var barWrap = document.querySelector('.bar-wrap');
+  function syncStuck(){
+    barWrap.classList.toggle('stuck', barWrap.getBoundingClientRect().top <= 0.5 && window.scrollY > 0);
+  }
+  window.addEventListener('scroll', syncStuck, {passive:true});
+  window.addEventListener('resize', syncStuck);
+  syncStuck();
 
   document.getElementById('printBtn').addEventListener('click', function(){ window.print(); });
   document.getElementById('resetBtn').addEventListener('click', function(){
