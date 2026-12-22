@@ -62,7 +62,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 - 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
 - 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
 - 防误删：点「清空记录」确认后，旧进度先存入 `checklist:<BV号>:backup`，工具条出现「恢复上次记录」按钮，点一下还原；「导出备份」下载 `科目-老师-进度备份-YYYY-MM-DD.json`，「导入备份」选择该文件即可恢复（换浏览器/电脑也能用）
-- 标红模式：工具条「标红模式：开/关」按钮（开时红字红框）；开启后每行日历图标右边出现淡红方框 X，点击变深红、整行画黑色横线划掉（再点取消）；已打勾的课不显示 X、不能标红；标红的课不计入总/章讲数、时长、进度条、百分比与「本章累计」，并禁用打勾和日历；状态存 `state[i] = {skip:true}`，重置备份/导出导入一并生效；打印时 X 按钮隐藏、横线保留
+- 标红模式：工具条「标红模式：开/关」按钮（开时红字红框）；开启后每行最右侧（完成时间列右端）出现淡红方框 X，点击变深红、整行画黑色横线划掉（再点取消）；已打勾的课不显示 X、不能标红；标红的课不计入总/章讲数、时长、进度条、百分比与「本章累计」，并禁用打勾和日历；状态存 `state[i] = {skip:true}`，重置备份/导出导入一并生效；打印时 X 按钮隐藏、横线保留
 
 ## 执行流程
 
@@ -465,7 +465,7 @@ tr.ch td{
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 
 .done-at{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.2px}
-td.c-doneat{white-space:nowrap}
+td.c-doneat{white-space:nowrap;position:relative}
 .cal-btn{
   background:transparent;border:0;padding:2px;margin-left:4px;color:#9b9b9b;
   cursor:pointer;vertical-align:middle;line-height:0;border-radius:2px;
@@ -475,10 +475,11 @@ td.c-doneat{white-space:nowrap}
 
 /* 标红模式：不用看的课 */
 .skip-btn{
-  display:none;align-items:center;justify-content:center;position:relative;z-index:1;
-  width:18px;height:18px;margin-left:4px;padding:0;
+  display:none;align-items:center;justify-content:center;position:absolute;z-index:2;
+  right:4px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;margin:0;padding:0;
   border:1.5px solid #e6a3a3;background:#fff;color:#e6a3a3;
-  cursor:pointer;vertical-align:middle;border-radius:2px;line-height:1;
+  cursor:pointer;border-radius:2px;line-height:1;
 }
 .skip-btn:hover{background:#fdf4f4}
 .skip-btn svg{display:block}
@@ -1102,7 +1103,7 @@ html_doc = """<!DOCTYPE html>
       <button id="importBtn" class="ghost" title="从备份文件恢复进度">导入备份</button>
       <button id="restoreBtn" class="ghost" style="display:none" title="恢复上次重置前的记录">恢复上次记录</button>
       <input id="importFile" type="file" accept=".json,application/json" style="display:none">
-      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行日历图标右边出现 X，点击把不用看的课标红划掉">标红模式：关</button>
+      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行最右侧出现 X，点击把不用看的课标红划掉">标红模式：关</button>
     </span>
   </div>
 
@@ -1177,7 +1178,7 @@ print("TOTAL:", TOTAL_N, "讲", TOTAL_SEC, "秒 =", fmt_sum(TOTAL_SEC))
 12. 庆祝弹字用 `position:fixed;inset:0` 居中 + `pointer-events:none`，不影响继续点击；「不与上次重复」用 `随机 0..n-2，若 ≥ 上次下标则 +1` 实现等概率排除
 13. 清空记录前先把当前 state 写入 `KEY + ':backup'`（仅当有已完成项时），再清空；恢复按钮按备份是否存在决定显隐；导出/导入用 JSON 文件（`{key, savedAt, state}`），导入兼容裸 state 对象
 14. 版本化输出：生成前扫描输出目录的 `-v(\d+)` 取最大号 +1，输出 `<stem>-v<N>.<ext>`，不覆盖旧版；PDF 与 HTML 脚本同一规则
-15. 标红模式的黑色横线用 `tr.item.skip td::after` 绝对定位在 50% 高度画线（`pointer-events:none`），避免 `text-decoration` 只划文字不跨格；X 按钮 `z-index:1` 压在横线之上；`apply()` 统一按 `skip` 重算讲数/时长/进度/百分比/章标题「共 N 讲」与每行「本章累计」
+15. 标红模式的黑色横线用 `tr.item.skip td::after` 绝对定位在 50% 高度画线（`pointer-events:none`），避免 `text-decoration` 只划文字不跨格；X 按钮绝对定位在完成时间单元格最右侧（`td.c-doneat{position:relative}` + `right:4px;top:50%;z-index:2`）压在横线之上；`apply()` 统一按 `skip` 重算讲数/时长/进度/百分比/章标题「共 N 讲」与每行「本章累计」
 
 ## 自检清单
 

@@ -82,7 +82,7 @@ tr.ch td{
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 
 .done-at{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.2px}
-td.c-doneat{white-space:nowrap}
+td.c-doneat{white-space:nowrap;position:relative}
 .cal-btn{
   background:transparent;border:0;padding:2px;margin-left:4px;color:#9b9b9b;
   cursor:pointer;vertical-align:middle;line-height:0;border-radius:2px;
@@ -92,10 +92,11 @@ td.c-doneat{white-space:nowrap}
 
 /* 标红模式：不用看的课 */
 .skip-btn{
-  display:none;align-items:center;justify-content:center;position:relative;z-index:1;
-  width:18px;height:18px;margin-left:4px;padding:0;
+  display:none;align-items:center;justify-content:center;position:absolute;z-index:2;
+  right:4px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;margin:0;padding:0;
   border:1.5px solid #e6a3a3;background:#fff;color:#e6a3a3;
-  cursor:pointer;vertical-align:middle;border-radius:2px;line-height:1;
+  cursor:pointer;border-radius:2px;line-height:1;
 }
 .skip-btn:hover{background:#fdf4f4}
 .skip-btn svg{display:block}
@@ -244,7 +245,7 @@ input[type=checkbox]:checked::after{
       <button id="importBtn" class="ghost" title="从备份文件恢复进度">导入备份</button>
       <button id="restoreBtn" class="ghost" style="display:none" title="恢复上次重置前的记录">恢复上次记录</button>
       <input id="importFile" type="file" accept=".json,application/json" style="display:none">
-      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行日历图标右边出现 X，点击把不用看的课标红划掉">标红模式：关</button>
+      <button id="markBtn" class="ghost" aria-pressed="false" title="开启后，每行最右侧出现 X，点击把不用看的课标红划掉">标红模式：关</button>
     </span>
   </div>
 
