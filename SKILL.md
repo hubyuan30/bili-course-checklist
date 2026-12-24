@@ -979,7 +979,7 @@ JS = """
     var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '模电-姬清影-进度备份-' + nowStr() + '.json';
+    a.download = STEM + '-进度备份-' + nowStr() + '.json';
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);
@@ -1131,6 +1131,7 @@ html_doc = """<!DOCTYPE html>
 </div>
 <script>
 var CONFIG_ID = {cid};
+var STEM = {stem};
 {js}
 </script>
 </body>
@@ -1138,7 +1139,7 @@ var CONFIG_ID = {cid};
 """.format(title=html_lib.escape(CONFIG["title"]), css=CSS, meta=html_lib.escape(meta),
            total_n=TOTAL_N, total_time=fmt_sum(TOTAL_SEC), rows=rows_html,
            note=html_lib.escape(CONFIG["note"]),
-           cid="'%s'" % CONFIG["id"], js=JS)
+           cid="'%s'" % CONFIG["id"], stem="'%s'" % CONFIG["stem"], js=JS)
 
 outdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "html")
 os.makedirs(outdir, exist_ok=True)
