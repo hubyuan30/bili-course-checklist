@@ -235,7 +235,7 @@ input[type=checkbox]:checked::after{
   </header>
 
   <div class="bar-wrap no-print">
-    <span class="stat" id="stat">已学 <b>0</b> / 164 讲 · <b>0 分钟</b> / 92 小时 30 分</span>
+    <span class="stat" id="stat">已学 <b>0</b> / 164 讲 · <b>0 分钟</b> / 92 小时 30 分 · 还剩 <b>92 小时 30 分</b></span>
     <span class="track"><span class="fill" id="fill"></span></span>
     <span class="pct" id="pct">0%</span>
     <span class="acts">
@@ -447,6 +447,7 @@ input[type=checkbox]:checked::after{
 </div>
 <script>
 var CONFIG_ID = 'BV1tuXaYrELq';
+var STEM = '模电-姬清影-网课清单';
 
 (function(){
   var KEY = 'checklist:' + CONFIG_ID;
@@ -516,7 +517,8 @@ var CONFIG_ID = 'BV1tuXaYrELq';
       }
     });
     statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + liveN + ' 讲 · ' +
-      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec);
+      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec) +
+      ' · 还剩 <b>' + fmtSum(Math.max(0, liveSec - doneSec)) + '</b>';
     fillEl.style.width = (liveN ? (doneN / liveN * 100) : 0).toFixed(1) + '%';
     document.getElementById('pct').textContent = (liveN ? Math.round(doneN / liveN * 100) : 0) + '%';
     Object.keys(chEls).forEach(function(k){
@@ -818,7 +820,7 @@ var CONFIG_ID = 'BV1tuXaYrELq';
     var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '模电-姬清影-进度备份-' + nowStr() + '.json';
+    a.download = STEM + '-进度备份-' + nowStr() + '.json';
     document.body.appendChild(a);
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 100);

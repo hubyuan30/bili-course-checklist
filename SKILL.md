@@ -23,7 +23,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 | 文件 | 形态 | 说明 |
 |---|---|---|
 | `科目-老师-网课清单-vN.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
-| `科目-老师-网课清单-vN.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度 + 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件；「标红模式」可把不用看的课标红划掉并从统计中剔除 |
+| `科目-老师-网课清单-vN.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度（含「还剩 X 小时 Y 分」）+ 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件；「标红模式」可把不用看的课标红划掉并从统计中剔除 |
 
 文件名里的 `-vN` 是版本后缀：生成时扫描输出目录里已有的 `-v数字` 文件，自动取最大号 +1，旧版本保留不覆盖。
 
@@ -56,7 +56,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 
 - 正文黑白，只用一个深墨绿 `#2a6249` 做强调：进度数字、进度条、勾选框对勾、完成日期文字、有进度的章计数与章进度条
 - 打印时强调色自动转黑，保持纸面纯黑白
-- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长`、进度条 + 百分比、`打印 / 存为 PDF`、`清空记录`、`导出备份`、`导入备份`（有备份时显示「恢复上次记录」）；下滑后吸顶悬浮（position:sticky，吸附时加阴影）；打印时整条隐藏
+- 顶部一条工具条：`已学 X / N 讲 · 已学时长 / 总时长 · 还剩 X 小时 Y 分`（剩余时长 = 未标红总时长 − 已学时长，实时更新）、进度条 + 百分比、`打印 / 存为 PDF`、`清空记录`、`导出备份`、`导入备份`（有备份时显示「恢复上次记录」）；下滑后吸顶悬浮（position:sticky，吸附时加阴影）；打印时整条隐藏
 - 每个章标题行：章名 + `共 N 讲 · X 小时 Y 分` + 章进度条（flex 撑满中间）+ 右侧 `已勾 / 总数` + 章百分比
 - 完成日期列末尾是内嵌 SVG 日历图标，点开**自己画的日历弹层**（切月、今天、清除日期、点空白/Esc 关闭），不使用 `<input type="date">`
 - 每次打勾在屏幕正中弹出英文夸赞大字（`GOOD! / GREAT! / AMAZING! / EXCELLENT! / UNBELIEVABLE!`），每次从其余词里等概率随机选，保证不与上一次相同；带弹跳、白色描边和四散星星，约 1.3 秒消失，无声音；取消勾选不弹
@@ -677,7 +677,8 @@ JS = """
       }
     });
     statEl.innerHTML = '已学 <b>' + doneN + '</b> / ' + liveN + ' 讲 · ' +
-      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec);
+      '<b>' + fmtSum(doneSec) + '</b> / ' + fmtSum(liveSec) +
+      ' · 还剩 <b>' + fmtSum(Math.max(0, liveSec - doneSec)) + '</b>';
     fillEl.style.width = (liveN ? (doneN / liveN * 100) : 0).toFixed(1) + '%';
     document.getElementById('pct').textContent = (liveN ? Math.round(doneN / liveN * 100) : 0) + '%';
     Object.keys(chEls).forEach(function(k){
@@ -1093,7 +1094,7 @@ html_doc = """<!DOCTYPE html>
   </header>
 
   <div class="bar-wrap no-print">
-    <span class="stat" id="stat">已学 <b>0</b> / {total_n} 讲 · <b>0 分钟</b> / {total_time}</span>
+    <span class="stat" id="stat">已学 <b>0</b> / {total_n} 讲 · <b>0 分钟</b> / {total_time} · 还剩 <b>{total_time}</b></span>
     <span class="track"><span class="fill" id="fill"></span></span>
     <span class="pct" id="pct">0%</span>
     <span class="acts">
