@@ -63,7 +63,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 - 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
 - 防误删：点「清空记录」确认后，旧进度先存入 `checklist:<BV号>:backup`，工具条出现「恢复上次记录」按钮，点一下还原；「导出备份」下载 `科目-老师-进度备份-YYYY-MM-DD.json`，「导入备份」选择该文件即可恢复（换浏览器/电脑也能用）
 - 标红模式：工具条「标红模式：开/关」按钮（开时红字红框）；开启后每行最右侧（完成时间列右端）出现淡红方框 X，点击变深红、整行画黑色横线划掉（再点取消）；已打勾的课不显示 X、不能标红；标红的课不计入总/章讲数、时长、进度条、百分比与「本章累计」，并禁用打勾和日历；状态存 `state[i] = {skip:true}`，重置备份/导出导入一并生效；打印时 X 按钮隐藏、横线保留
-- 左侧方块视图：窗口宽度 ≥1150px 时在页面左侧固定显示（`position:fixed;left:8px;top:84px`，宽度 `min(200px, calc(50vw - 452px))`、最小 132px，高度超限可滚动），每讲一个 13px 小方块按章分组（章名只显示短名，如「第1章」）；未学白、已学深墨绿、标红浅红带红线，随勾选/标红实时变化；悬停显示「第N讲 标题 · 时长」，点击平滑跳到对应课程行并高亮 1.2 秒（偏移吸顶工具条高度）；窄屏（≤1149px）和打印时自动隐藏
+- 左侧方块视图：窗口宽度 ≥1160px 时显示，紧贴主界面左侧 14px 而非屏幕最左（`position:fixed; right:calc(50vw + 444px); top:40px`，宽度 `min(200px, calc(50vw - 452px))`、最小 132px，高度超限可滚动）；每讲一个 13px、圆角 3px 的小方块按章分组（章名只显示短名，如「第1章」）；未学白、已学深墨绿、标红浅红带红线，随勾选/标红实时变化；悬停显示「第N讲 标题 · 时长」，点击平滑跳到对应课程行并高亮 1.2 秒（偏移吸顶工具条高度）；窄屏（≤1159px）和打印时自动隐藏
 
 ## 执行流程
 
@@ -465,8 +465,8 @@ tr.ch td{
 
 /* 左侧方块视图 */
 .block-nav{
-  position:fixed;left:8px;top:84px;width:min(200px,calc(50vw - 452px));min-width:132px;
-  max-height:calc(100vh - 100px);overflow-y:auto;box-sizing:border-box;
+  position:fixed;right:calc(50vw + 444px);top:40px;width:min(200px,calc(50vw - 452px));min-width:132px;
+  max-height:calc(100vh - 56px);overflow-y:auto;box-sizing:border-box;
   background:var(--paper);border:1px solid #ddd;padding:10px 9px 8px;
   z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.07);
 }
@@ -478,14 +478,14 @@ tr.ch td{
 .bn-grid{display:flex;flex-wrap:wrap;gap:3px}
 .bn-sq{
   display:inline-block;width:13px;height:13px;border:1px solid #cfcfcf;background:#fff;
-  padding:0;border-radius:1px;cursor:pointer;position:relative;vertical-align:middle;
+  padding:0;border-radius:3px;cursor:pointer;position:relative;vertical-align:middle;
 }
 .bn-sq:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .bn-sq.done{background:var(--accent);border-color:var(--accent)}
 .bn-sq.skip{background:#f7dede;border-color:#dfb3b3}
 .bn-sq.skip::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1px;background:#b3261e}
 tr.item.flash td{background:#fff3c4}
-@media (max-width:1139px){.block-nav{display:none}}
+@media (max-width:1159px){.block-nav{display:none}}
 
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 

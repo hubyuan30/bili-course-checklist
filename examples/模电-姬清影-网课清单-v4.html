@@ -81,8 +81,8 @@ tr.ch td{
 
 /* 左侧方块视图 */
 .block-nav{
-  position:fixed;left:8px;top:84px;width:min(200px,calc(50vw - 452px));min-width:132px;
-  max-height:calc(100vh - 100px);overflow-y:auto;box-sizing:border-box;
+  position:fixed;right:calc(50vw + 444px);top:40px;width:min(200px,calc(50vw - 452px));min-width:132px;
+  max-height:calc(100vh - 56px);overflow-y:auto;box-sizing:border-box;
   background:var(--paper);border:1px solid #ddd;padding:10px 9px 8px;
   z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.07);
 }
@@ -94,14 +94,14 @@ tr.ch td{
 .bn-grid{display:flex;flex-wrap:wrap;gap:3px}
 .bn-sq{
   display:inline-block;width:13px;height:13px;border:1px solid #cfcfcf;background:#fff;
-  padding:0;border-radius:1px;cursor:pointer;position:relative;vertical-align:middle;
+  padding:0;border-radius:3px;cursor:pointer;position:relative;vertical-align:middle;
 }
 .bn-sq:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .bn-sq.done{background:var(--accent);border-color:var(--accent)}
 .bn-sq.skip{background:#f7dede;border-color:#dfb3b3}
 .bn-sq.skip::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1px;background:#b3261e}
 tr.item.flash td{background:#fff3c4}
-@media (max-width:1139px){.block-nav{display:none}}
+@media (max-width:1159px){.block-nav{display:none}}
 
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 
