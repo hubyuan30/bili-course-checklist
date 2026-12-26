@@ -23,7 +23,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 | 文件 | 形态 | 说明 |
 |---|---|---|
 | `科目-老师-网课清单-vN.pdf` | A4 打印版 | 六列表格，纯黑白，「完成」「完成时间」留空手写 |
-| `科目-老师-网课清单-vN.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度（含「还剩 X 小时 Y 分」）+ 每章进度条及百分比，打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件；「标红模式」可把不用看的课标红划掉并从统计中剔除 |
+| `科目-老师-网课清单-vN.html` | 单文件网页 | 同样六列，可点选打勾，勾上自动写入当天日期，日历图标可改日期，顶部总进度（含「还剩 X 小时 Y 分」）+ 每章进度条及百分比，左侧方块视图（每讲一块、可点击跳转），打勾居中弹英文夸赞，数据存本地浏览器；清空记录前自动备份，可一键恢复，也可导出/导入备份文件；「标红模式」可把不用看的课标红划掉并从统计中剔除 |
 
 文件名里的 `-vN` 是版本后缀：生成时扫描输出目录里已有的 `-v数字` 文件，自动取最大号 +1，旧版本保留不覆盖。
 
@@ -63,6 +63,7 @@ description: 把 B 站课程（BV 号或视频链接）整理成学习待办清�
 - 勾选记录存 `localStorage`，key 为 `checklist:<BV号>`；旧版存的 `YYYY-MM-DD HH:MM` 也能兼容显示（只取前 10 位日期）
 - 防误删：点「清空记录」确认后，旧进度先存入 `checklist:<BV号>:backup`，工具条出现「恢复上次记录」按钮，点一下还原；「导出备份」下载 `科目-老师-进度备份-YYYY-MM-DD.json`，「导入备份」选择该文件即可恢复（换浏览器/电脑也能用）
 - 标红模式：工具条「标红模式：开/关」按钮（开时红字红框）；开启后每行最右侧（完成时间列右端）出现淡红方框 X，点击变深红、整行画黑色横线划掉（再点取消）；已打勾的课不显示 X、不能标红；标红的课不计入总/章讲数、时长、进度条、百分比与「本章累计」，并禁用打勾和日历；状态存 `state[i] = {skip:true}`，重置备份/导出导入一并生效；打印时 X 按钮隐藏、横线保留
+- 左侧方块视图：窗口宽度 ≥1150px 时在页面左侧固定显示（`position:fixed;left:8px;top:84px`，宽度 `min(200px, calc(50vw - 452px))`、最小 132px，高度超限可滚动），每讲一个 13px 小方块按章分组（章名只显示短名，如「第1章」）；未学白、已学深墨绿、标红浅红带红线，随勾选/标红实时变化；悬停显示「第N讲 标题 · 时长」，点击平滑跳到对应课程行并高亮 1.2 秒（偏移吸顶工具条高度）；窄屏（≤1149px）和打印时自动隐藏
 
 ## 执行流程
 
@@ -462,6 +463,30 @@ tr.ch td{
 .ch-pct{flex:0 0 auto;font-weight:700;font-size:11.5px;color:var(--accent);letter-spacing:.2px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 .pct{font-size:12.5px;font-weight:700;color:var(--accent);min-width:36px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
+/* 左侧方块视图 */
+.block-nav{
+  position:fixed;left:8px;top:84px;width:min(200px,calc(50vw - 452px));min-width:132px;
+  max-height:calc(100vh - 100px);overflow-y:auto;box-sizing:border-box;
+  background:var(--paper);border:1px solid #ddd;padding:10px 9px 8px;
+  z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.07);
+}
+.bn-title{font-size:12px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.bn-legend{display:flex;align-items:center;gap:4px;font-size:10.5px;color:#888;margin-bottom:8px;white-space:nowrap}
+.bn-legend .bn-sq{cursor:default;pointer-events:none}
+.bn-ch{margin-bottom:8px}
+.bn-ch-name{font-size:10.5px;color:var(--ink-2);margin-bottom:4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bn-grid{display:flex;flex-wrap:wrap;gap:3px}
+.bn-sq{
+  display:inline-block;width:13px;height:13px;border:1px solid #cfcfcf;background:#fff;
+  padding:0;border-radius:1px;cursor:pointer;position:relative;vertical-align:middle;
+}
+.bn-sq:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.bn-sq.done{background:var(--accent);border-color:var(--accent)}
+.bn-sq.skip{background:#f7dede;border-color:#dfb3b3}
+.bn-sq.skip::after{content:"";position:absolute;left:1px;right:1px;top:50%;height:1px;background:#b3261e}
+tr.item.flash td{background:#fff3c4}
+@media (max-width:1139px){.block-nav{display:none}}
+
 tr.done .c-name,tr.done .c-time,tr.done .c-cum,tr.done .c-no{color:#adadad}
 
 .done-at{font-size:12px;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:.2px}
@@ -620,6 +645,7 @@ JS = """
   var chFillEls = {};
   var chPctEls = {};
   var chMetaEls = {};
+  var bnSqEls = {};
 
   function fmtSum(sec){
     var m = Math.floor(sec / 60), h = Math.floor(m / 60), mm = m % 60;
@@ -646,6 +672,53 @@ JS = """
     return h ? (h + ' h ' + mm + ' min') : (mm + ' min');
   }
 
+  /* ---------- 左侧方块视图：每讲一个方块，点击跳到对应行 ---------- */
+  function buildBlockNav(){
+    var body = document.getElementById('bnBody');
+    if (!body) return;
+    var curGrid = null, idx = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('table tr'), function(tr){
+      if (tr.classList.contains('ch')){
+        var full = ((tr.querySelector('.ch-name') || {}).textContent || '').trim();
+        var shortName = full.split(/[\\u3000\\s]/)[0] || full;
+        var box = document.createElement('div');
+        box.className = 'bn-ch';
+        var hd = document.createElement('div');
+        hd.className = 'bn-ch-name';
+        hd.textContent = shortName;
+        hd.title = full;
+        box.appendChild(hd);
+        curGrid = document.createElement('div');
+        curGrid.className = 'bn-grid';
+        box.appendChild(curGrid);
+        body.appendChild(box);
+      } else if (tr.classList.contains('item')){
+        var i = idx++;
+        var no = ((tr.querySelector('.c-no') || {}).textContent || '').trim();
+        var name = ((tr.querySelector('.c-name') || {}).textContent || '').trim();
+        var dur = ((tr.querySelector('.c-time') || {}).textContent || '').trim();
+        var sq = document.createElement('button');
+        sq.type = 'button';
+        sq.className = 'bn-sq';
+        sq.title = '第' + no + '讲 ' + name + ' · ' + dur;
+        sq.setAttribute('aria-label', sq.title);
+        sq.addEventListener('click', function(){ jumpTo(i); });
+        if (curGrid) curGrid.appendChild(sq);
+        bnSqEls[i] = sq;
+      }
+    });
+  }
+  function jumpTo(i){
+    var r = rows[i];
+    if (!r) return;
+    var bar = document.querySelector('.bar-wrap');
+    var off = (bar ? bar.getBoundingClientRect().height : 0) + 14;
+    var y = r.getBoundingClientRect().top + window.pageYOffset - off;
+    window.scrollTo({top: Math.max(0, y), behavior: 'smooth'});
+    r.classList.add('flash');
+    setTimeout(function(){ r.classList.remove('flash'); }, 1200);
+  }
+
   function apply(){
     var doneN = 0, doneSec = 0, liveN = 0, liveSec = 0, perCh = {}, runCh = {};
     rows.forEach(function(r, i){
@@ -658,6 +731,8 @@ JS = """
       when.textContent = rec.done ? (rec.doneAt || '').slice(0, 10) : '';
       r.classList.toggle('done', box.checked);
       r.classList.toggle('skip', skipped);
+      var bnSq = bnSqEls[i];
+      if (bnSq){ bnSq.classList.toggle('done', box.checked); bnSq.classList.toggle('skip', skipped); }
       var ch = r.dataset.ch;
       var sec = parseInt(r.dataset.sec, 10);
       perCh[ch] = perCh[ch] || {n:0, d:0, sec:0};
@@ -1033,6 +1108,7 @@ JS = """
     syncRestoreBtn();
   });
 
+  buildBlockNav();
   apply();
 })();
 """
@@ -1085,6 +1161,11 @@ html_doc = """<!DOCTYPE html>
 <style>{css}</style>
 </head>
 <body>
+<aside class="block-nav no-print" id="blockNav" aria-label="方块视图">
+  <div class="bn-title">方块视图</div>
+  <div class="bn-legend"><span class="bn-sq"></span>未学 <span class="bn-sq done"></span>已学 <span class="bn-sq skip"></span>标红</div>
+  <div id="bnBody"></div>
+</aside>
 <div class="sheet">
   <header class="head">
     <h1>{title}</h1>
